@@ -4,8 +4,8 @@ import { useThree, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { playerState } from '../../store/playerState'
 
-const DISTANCE = 11      // qué tan lejos detrás del jugador
-const HEIGHT = 9         // altura de la cámara sobre el jugador
+const DISTANCE = 20      // qué tan lejos detrás del jugador
+const HEIGHT = 11         // altura de la cámara sobre el jugador
 const LOOK_HEIGHT = 0.8  // a qué altura del jugador apunta la mirada (no al piso)
 const LOOK_AHEAD = 4     // cuánto adelante del jugador (en su dirección de mirada) apunta la cámara —
                          // así el jugador no queda muerto-centro, se ve más de lo que tiene adelante
