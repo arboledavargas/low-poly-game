@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { useThree, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { playerState } from '../../store/playerState'
+import { cameraState } from '../../store/cameraState'
 
 const DISTANCE = 20      // qué tan lejos detrás del jugador
 const HEIGHT = 11         // altura de la cámara sobre el jugador
@@ -28,6 +29,9 @@ export function useThirdPersonCamera() {
   const desiredPos = useRef(new THREE.Vector3())
 
   useFrame((_, delta) => {
+    // con la cámara libre activa (Tab), OrbitControls maneja la cámara — no pisarla
+    if (cameraState.freeCamera) return
+
     // 1. El ángulo de la cámara siempre persigue al ángulo real del jugador, pero a
     //    distinta velocidad según qué tan lejos está: dentro del threshold, lento
     //    (casi no se nota); superado el threshold, al ritmo normal de siempre.
