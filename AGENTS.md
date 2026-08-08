@@ -15,6 +15,10 @@ Low-poly 3D city game prototype. React 19 + @react-three/fiber/drei, three.js, V
 - The floor is a flat `meshStandardMaterial` plane with a tiled grid texture (`Floor.tsx` + `textures/gridTexture.ts`). `FLOOR_SIZE = 10000`, `CELL_SIZE = 5`, centered at the origin on `y = 0`. Terrain/heightmap code was removed — do not reintroduce it.
 - The player spawns at the origin (center of the plane). Camera constants live in `camera/useThirdPersonCamera.ts`; the free-camera toggle (Tab) mounts `FreeCameraControls` in `camera/`.
 
+## OpenStreetMap service
+- `src/services/osm/` fetches Medellín city blocks from the Overpass API. `config.ts` holds `CITY_REFERENCE` (the game origin 0,0 in lat/lon) and `BLOCKS` (array of bbox `OSMBounds`). `coordinateTransform.ts` exposes a single global `makeGeoTransformer(CITY_REFERENCE)` shared by every block, so all blocks live in one X/Z meter space. `maparea.ts` (`loadMapArea`) resolves a block → `MapArea` (bbox rectangle contour + street `ways`). Phase B: contour is just the bbox rectangle; a network failure falls back to an empty contour gracefully. `types.ts` has the contracts (`MapArea`, `Point2D` in meters on X/Z). Preview: `game/components/osm/OSMAreaPreview.tsx`.
+- To add a block, append a bbox to `BLOCKS[]` in `config.ts` — no other wiring needed (preview iterates `BLOCKS`).
+
 ## House generation — two parallel families, easy to confuse
 - `generators/` — offline prototypes/spec sketches (Spanish) of procedural facade/buildings. `buildingRecipe.ts` is marked "DATA, not logic". Mostly reference.
 - `src/game/systems/house-generator/` — the live in-app pipeline: `buildingPipeline.ts` (generate → facade → roof → details), `facade-generator/`, `seed/`.
