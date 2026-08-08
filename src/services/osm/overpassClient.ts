@@ -29,6 +29,11 @@ function buildQuery(minLat: number, minLon: number, maxLat: number, maxLon: numb
   return `[out:json][timeout:25];(way["highway"~"${carRegex}"](${bbox}););out body;>;out skel qt;`
 }
 
+// Header requerido por la política de Overpass API: identifican el agente. Sin un
+// User-Agent propio, algunos endpoints responden 406 por parecer bots (browsers lo
+// mandan implícitamente; Node/undici no).
+const UA = 'gta-lowpoly-city/0.1 (dev; parcellation pipeline)'
+
 export async function fetchOverpass(bounds: {
   minLat: number
   minLon: number
@@ -38,7 +43,7 @@ export async function fetchOverpass(bounds: {
   const query = buildQuery(bounds.minLat, bounds.minLon, bounds.maxLat, bounds.maxLon)
 
   const res = await fetch(`${OVERPASS_ENDPOINT}?data=${encodeURIComponent(query)}`, {
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'User-Agent': UA },
   })
 
   if (!res.ok) {

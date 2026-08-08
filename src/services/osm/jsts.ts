@@ -3,17 +3,32 @@
 // geometrías y la conversión entre Point2D (x,z del juego) y Coordinate (x,y de jsts).
 // Un solo módulo centraliza los imports de jsts para que el resto del pipeline no
 // dependa de las rutas profundas de la librería.
+//
+// Robustez: el overlay flotante de jsts puede fallar con "found non-noded intersection"
+// cuando dos bordes casi-paralelos se cruzan en un punto NaN (común en calles reales).
+// robustUnion/robustBuffer reintentan el mismo dato reduciendo a precisión fija (1 mm),
+// que vuelve determinista el noding.
 
 import {
   GeometryFactory,
   Coordinate,
+  PrecisionModel,
   type Geometry,
   type Polygon,
   type MultiPolygon,
 } from 'jsts/org/locationtech/jts/geom.js'
+import GeometryPrecisionReducer from 'jsts/org/locationtech/jts/precision/GeometryPrecisionReducer.js'
+import UnaryUnionOp from 'jsts/org/locationtech/jts/operation/union/UnaryUnionOp.js'
+import BufferOp from 'jsts/org/locationtech/jts/operation/buffer/BufferOp.js'
 import type { Point2D } from './types.ts'
 
 export const geometryFactory = new GeometryFactory()
+
+// Precisión fija de respaldo: escala 1000 → rejilla de 1 mm. Al reducir coordenadas a
+// la rejilla, el noding deja de producir puntos NaN y no se lanza la excepción.
+// Solo se usa en el camino de fallback (no en el camino feliz).
+const fallbackPrecisionModel = new PrecisionModel(1000)
+const fallbackPrecisionFactory = new GeometryFactory(fallbackPrecisionModel)
 
 // jsts usa (x, y) en el plano; nuestro mundo usa (x, z) -> jsts.y = Point2D.z.
 export function toCoordinate(p: Point2D): Coordinate {
@@ -28,6 +43,29 @@ export function fromCoordinate(c: Coordinate): Point2D {
 // Convierte un array de Point2D a un LineString jsts (línea abierta).
 export function toLineString(points: Point2D[]): Geometry {
   return geometryFactory.createLineString(points.map(toCoordinate))
+}
+
+// Unión robusta de una lista de geometrías. Intenta el camino feliz (precisión
+// flotante); si jsts lanza "non-noded intersection", reduce todo a la rejilla de 1 mm
+// y reintenta la unión (resultado idéntico a ojo, coordenadas casi iguales).
+export function robustUnion(geoms: Geometry[]): Geometry {
+  const collection = geometryFactory.createGeometryCollection(geoms)
+  try {
+    return UnaryUnionOp.union(collection)
+  } catch {
+    const reduced = geoms.map((g) => GeometryPrecisionReducer.reduce(g, fallbackPrecisionModel))
+    return UnaryUnionOp.union(fallbackPrecisionFactory.createGeometryCollection(reduced))
+  }
+}
+
+// Buffer robusto: igual que above, fallback a precisión fija si el paso falla.
+export function robustBuffer(geom: Geometry, distance: number): Geometry {
+  try {
+    return new BufferOp(geom).getResultGeometry(distance)
+  } catch {
+    const reduced = GeometryPrecisionReducer.reduce(geom, fallbackPrecisionModel)
+    return new BufferOp(reduced).getResultGeometry(distance)
+  }
 }
 
 // Convierte un polígono jsts a Point2D[] (cerrado). Acepta Polygon o MultiPolygon
