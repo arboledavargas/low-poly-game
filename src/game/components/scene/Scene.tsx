@@ -3,15 +3,13 @@ import { Canvas } from '@react-three/fiber'
 import { Stats } from '@react-three/drei'
 import * as THREE from 'three'
 import { Camera } from '../camera/Camera'
-import { TerrainFloor } from '../floor/TerrainFloor'
+import { Floor } from '../floor/Floor'
 import { Sky } from '../sky/Sky'
 import { Player } from '../player/Player'
-import { useTerrainSpawn } from '../player/useTerrainSpawn'
 import { ToonEffects } from '../effects/ToonEffects'
 
 export function Scene() {
   const [outlineTargets, setOutlineTargets] = useState<THREE.Object3D[]>([])
-  const spawned = useTerrainSpawn()
 
   // identidad estable: si no, cada render de Scene recrea esta función,
   // React desmonta/remonta el ref del <group> en Player, y eso vuelve a
@@ -35,8 +33,8 @@ export function Scene() {
     >
       <Camera />
       <Sky />
-      <TerrainFloor />
-      {spawned && <Player onGroupReady={handlePlayerGroupReady} />}
+      <Floor />
+      <Player onGroupReady={handlePlayerGroupReady} />
       <Stats />
     </Canvas>
   )
