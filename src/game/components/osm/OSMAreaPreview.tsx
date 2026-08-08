@@ -1,46 +1,71 @@
 // game/components/osm/OSMAreaPreview.tsx
-// Preview de validación: dibuja el contorno de cada cuadra descargada de OSM
-// (rectángulo del bbox) y sus calles, sobre el plano del juego. Todas las cuadras
-// comparten el sistema de coordenadas del CITY_REFERENCE (origen del juego).
+// Preview de validación del pipeline OSM. Dibuja en 3D:
+//   - Cuadras cerradas (verde, encogidas por el inset) desde el grafo de calles.
+//   - Calles "engordadas" (gris) geometrización.
+// Todas las coordenadas vienen ya en metros locales (CITY_REFERENCE = origen del juego).
 
 import { useEffect, useState } from 'react'
-import { Line } from '@react-three/drei'
 import * as THREE from 'three'
 import { loadMapArea } from '../../../services/osm/maparea.ts'
 import { BLOCKS } from '../../../services/osm/config.ts'
-import type { Point2D } from '../../../services/osm/types.ts'
+import type { MapArea, Point2D } from '../../../services/osm/types.ts'
 
-const Y = 0.2 // apenas sobre el piso para evitar z-fighting
-const RESOLUTION = new THREE.Vector2(window.innerWidth, window.innerHeight)
+const Y = 0.3 // calles sobre el piso; las cuadras van más arriba
 
-function toV3(points: Point2D[]): THREE.Vector3[] {
-  return points.map((p) => new THREE.Vector3(p.x, Y, p.z))
+// polygonOffset negativo "trae" la capa hacia la cámara en el depth test.
+// calles = capa base (0), cuadras = capa superior (-2): se dibujan adelante.
+const streetMaterial = (
+  <meshBasicMaterial
+    color="#aaaaaa"
+    side={THREE.DoubleSide}
+    polygonOffset
+    polygonOffsetFactor={0}
+    polygonOffsetUnits={0}
+  />
+)
+
+const blockMaterial = (
+  <meshBasicMaterial
+    color="#00cc66"
+    side={THREE.DoubleSide}
+    polygonOffset
+    polygonOffsetFactor={-2}
+    polygonOffsetUnits={-2}
+  />
+)
+
+// Convierte un polígono Point2D cerrado a un Shape de three (coordenadas X/Z -> XY).
+function shapeFromPoints(points: Point2D[]): THREE.Shape {
+  const shape = new THREE.Shape()
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i]
+    if (i === 0) shape.moveTo(p.x, p.z)
+    else shape.lineTo(p.x, p.z)
+  }
+  const first = points[0]
+  shape.lineTo(first.x, first.z)
+  return shape
 }
 
-// Cierra el polígono: agrega el primer punto al final (drei Line no tiene "closed").
-function closeLoop(points: THREE.Vector3[]): THREE.Vector3[] {
-  return points.length > 0 ? [...points, points[0]] : points
-}
-
-interface LoadedBlock {
+interface PreviewArea {
   id: number
-  contours: THREE.Vector3[][]
-  streets: THREE.Vector3[][]
+  blocks: Point2D[][]
+  streets: Point2D[][]
 }
 
 export function OSMAreaPreview() {
-  const [blocks, setBlocks] = useState<LoadedBlock[]>([])
+  const [areas, setAreas] = useState<PreviewArea[]>([])
 
   useEffect(() => {
     let cancelled = false
 
-    Promise.all(BLOCKS.map((bounds) => loadMapArea(bounds))).then((areas) => {
+    Promise.all(BLOCKS.map((bounds) => loadMapArea(bounds))).then((loaded: MapArea[]) => {
       if (cancelled) return
-      setBlocks(
-        areas.map((area, i) => ({
+      setAreas(
+        loaded.map((a, i) => ({
           id: i,
-          contours: [closeLoop(toV3(area.blockContour))],
-          streets: area.streets.map((s) => toV3(s.nodes)),
+          blocks: a.blocks.map((b) => b.points),
+          streets: a.streets.map((s) => s.points),
         }))
       )
     })
@@ -52,13 +77,22 @@ export function OSMAreaPreview() {
 
   return (
     <group>
-      {blocks.map((block) => (
-        <group key={block.id}>
-          {block.contours.map((line, ci) => (
-            <Line key={ci} points={line} color="#00ff88" lineWidth={2} resolution={RESOLUTION} />
+      {areas.map((area) => (
+        <group key={area.id}>
+          {/* Calles geometrizadas (gris claro, opaco) */}
+          {area.streets.map((street, si) => (
+            <mesh key={`s${si}`} position={[0, Y, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <shapeGeometry args={[shapeFromPoints(street)]} />
+              {streetMaterial}
+            </mesh>
           ))}
-          {block.streets.map((line, si) => (
-            <Line key={si} points={line} color="#ffaa00" lineWidth={1} resolution={RESOLUTION} />
+
+          {/* Cuadras construibles (verde, encima de las calles) */}
+          {area.blocks.map((block, bi) => (
+            <mesh key={`b${bi}`} position={[0, Y + 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <shapeGeometry args={[shapeFromPoints(block)]} />
+              {blockMaterial}
+            </mesh>
           ))}
         </group>
       ))}

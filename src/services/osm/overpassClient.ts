@@ -1,10 +1,12 @@
 // services/osm/overpassClient.ts
-// Cliente HTTP para Overpass API. Fase B: el contorno es el rectángulo del bbox,
-// pero igual consultamos las calles para validar el canal con la API.
+// Cliente HTTP de bajo nivel contra Overpass API. Solo construcción de query y fetch;
+// no conoce de coordenadas locales ni transformaciones.
+
+import { CAR_HIGHWAYS } from './streetGraph.ts'
 
 const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter'
 
-// Tramo de vía crudo tal como lo devuelve Overpass ([out:json]).
+// Elemento crudo tal como llega de Overpass con [out:json].
 export interface OverpassElement {
   type: 'way' | 'node' | 'relation'
   id: number
@@ -12,17 +14,19 @@ export interface OverpassElement {
   nodes?: number[] // ids de nodos, solo en "way"
   lat?: number
   lon?: number
-  members?: unknown[]
-  geometry?: Array<{ lat: number; lon: number }>
 }
 
 export interface OverpassResponse {
   elements: OverpassElement[]
 }
 
+// Query: vías APTAS PARA AUTOS (highway) dentro del bbox. Excluimos peatonales/ciclo
+// (footway, path, cycleway, pedestrian, etc.) porque no cierran cuadras.
+// Los nodos de la red vial llegan de segunda pasada (cláusula ">") con sus lat/lon.
 function buildQuery(minLat: number, minLon: number, maxLat: number, maxLon: number): string {
   const bbox = `${minLat},${minLon},${maxLat},${maxLon}`
-  return `[out:json][timeout:25];(way["highway"](${bbox}););out body;>;out skel qt;`
+  const carRegex = CAR_HIGHWAYS.join('|')
+  return `[out:json][timeout:25];(way["highway"~"${carRegex}"](${bbox}););out body;>;out skel qt;`
 }
 
 export async function fetchOverpass(bounds: {

@@ -16,7 +16,15 @@ Low-poly 3D city game prototype. React 19 + @react-three/fiber/drei, three.js, V
 - The player spawns at the origin (center of the plane). Camera constants live in `camera/useThirdPersonCamera.ts`; the free-camera toggle (Tab) mounts `FreeCameraControls` in `camera/`.
 
 ## OpenStreetMap service
-- `src/services/osm/` fetches Medellín city blocks from the Overpass API. `config.ts` holds `CITY_REFERENCE` (the game origin 0,0 in lat/lon) and `BLOCKS` (array of bbox `OSMBounds`). `coordinateTransform.ts` exposes a single global `makeGeoTransformer(CITY_REFERENCE)` shared by every block, so all blocks live in one X/Z meter space. `maparea.ts` (`loadMapArea`) resolves a block → `MapArea` (bbox rectangle contour + street `ways`). Phase B: contour is just the bbox rectangle; a network failure falls back to an empty contour gracefully. `types.ts` has the contracts (`MapArea`, `Point2D` in meters on X/Z). Preview: `game/components/osm/OSMAreaPreview.tsx`.
+- `src/services/osm/` downloads Medellín city blocks from the Overpass API and turns raw street `ways` into closed buildable block polygons via a 4-phase POO pipeline:
+  1. `RawExtractor` — fetches `highway` ways + nodes, normalizes to `RawOsmData` (lat/lon). The only I/O class (`overpassClient.ts` builds the query).
+  2. `StreetGraphBuilder` — projects lat/lon to local meters and builds a `StreetGraph` (edges with per-`highway` widths) from raw ways. Filters to `CAR_HIGHWAYS` only (pedestrian footways/cycleways are excluded via the Overpass regex too).
+  3. `StreetGeometrizer` — buffers each edge by width/2 and unifies (jsts `UnaryUnionOp`) into street polygon. 
+  4. `BlockExtracter` — nodear+Polygonizer to find enclosed faces, then negative buffer (inset) → `BlockPolygon[]`. 
+- `config.ts` holds `CITY_REFERENCE` (game origin 0,0 in lat/lon) and `BLOCKS` (array of bbox `OSMBounds`). `coordinateTransform.ts` exposes a single global `makeGeoTransformer(CITY_REFERENCE)`: all blocks share one X/Z meter space centered at the game origin.
+- jsts is the computational-geometry dependency (v2.12, has TS types). Imports use deep paths with explicit `.js` (e.g. `jsts/org/locationtech/jts/operation/buffer/BufferOp.js`). **Do not use TS parameter properties (`constructor(private readonly x)`) — `erasableSyntaxOnly` forbids them; declare fields explicitly.**
+- `maparea.ts` (`loadMapArea`) chains the 4 phases; a network failure returns an empty `MapArea` gracefully. `types.ts` has the contracts (`Point2D` in meters X/Z, `MapArea`).
+- Preview: `game/components/osm/OSMAreaPreview.tsx` draws streets (grey) + inset blocks (green).
 - To add a block, append a bbox to `BLOCKS[]` in `config.ts` — no other wiring needed (preview iterates `BLOCKS`).
 
 ## House generation — two parallel families, easy to confuse
