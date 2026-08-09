@@ -118,6 +118,71 @@ export function pointInFace(p: Point2D, shell: Polygon, holes: Polygon[]): boole
   return true
 }
 
+// -------- Ángulos y superposición (puras) --------
+
+// Ángulo interior (grados) en el vértice `i` de un polígono convexo.
+export function interiorAngleDeg(p: Polygon, i: number): number {
+  const n = p.length
+  if (n < 3) return 0
+  const cur = p[i]
+  const prev = p[(i - 1 + n) % n]
+  const next = p[(i + 1) % n]
+  const u = sub(cur, prev)
+  const v = sub(next, cur)
+  return (Math.atan2(Math.abs(cross(u, v)), dot(u, v)) * 180) / Math.PI
+}
+
+// Ángulo interior mínimo del polígono (grados). 0 si el polígono es inválido.
+export function minInteriorAngleDeg(p: Polygon): number {
+  let min = Infinity
+  for (let i = 0; i < p.length; i++) min = Math.min(min, interiorAngleDeg(p, i))
+  return Number.isFinite(min) ? min : 0
+}
+
+// Ejes del SAT (normales de las aristas) de un polígono.
+export function polygonAxes(p: Polygon): Point2D[] {
+  const axes: Point2D[] = []
+  for (let i = 0; i < p.length; i++) {
+    const e = sub(p[(i + 1) % p.length], p[i])
+    axes.push({ x: -e.y, y: e.x })
+  }
+  return axes
+}
+
+function projectRange(p: Polygon, axis: Point2D): [number, number] {
+  const len = length(axis) || 1
+  const nx = axis.x / len
+  const ny = axis.y / len
+  let min = Infinity
+  let max = -Infinity
+  for (const v of p) {
+    const t = v.x * nx + v.y * ny
+    if (t < min) min = t
+    if (t > max) max = t
+  }
+  return [min, max]
+}
+
+// Grosor de penetración entre dos convexos (SAT): el solape mínimo sobre TODAS
+// las proyecciones. Devuelve 0 si están separados o solo se tocan (pared común).
+export function penetrationDepth(a: Polygon, b: Polygon): number {
+  let minOverlap = Infinity
+  for (const axis of polygonAxes(a).concat(polygonAxes(b))) {
+    const pa = projectRange(a, axis)
+    const pb = projectRange(b, axis)
+    const overlap = Math.min(pa[1], pb[1]) - Math.max(pa[0], pb[0])
+    if (overlap <= 0) return 0
+    if (overlap < minOverlap) minOverlap = overlap
+  }
+  return minOverlap
+}
+
+// ¿Se superponen dos convexos más allá de `tolerance` metros? `tolerance` ~1e-6
+// permite que las casas medianeras se toquen sin considerarse en conflicto.
+export function hasOverlap(a: Polygon, b: Polygon, tolerance = 1e-6): boolean {
+  return penetrationDepth(a, b) > tolerance
+}
+
 export interface RayHit {
   t: number
   u: number

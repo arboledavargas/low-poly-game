@@ -8,7 +8,7 @@ import { cityBus } from '../events/bus.ts'
 import { getBlock, registerLots } from './blackboard.ts'
 import { toHousing, toWorld } from './adapter.ts'
 import { housingOptionsFor } from './housingConfig.ts'
-import { generateHousingBlock } from '../housing/index.ts'
+import { buildHousingBlock } from '../housing/index.ts'
 import type { LotBoardEntry } from './blackboard.ts'
 
 export class HousingArchitect {
@@ -21,7 +21,7 @@ export class HousingArchitect {
     if (!entry) return
 
     const options = housingOptionsFor(event.area, event.blockId)
-    const { houses } = generateHousingBlock(toHousing(entry.polygon), options)
+    const { houses } = buildHousingBlock(toHousing(entry.polygon), options)
 
     const boardLots: Array<Omit<LotBoardEntry, 'lotId' | 'blockId'>> = houses.map((house) => ({
       polygon: toWorld(house.polygon),
