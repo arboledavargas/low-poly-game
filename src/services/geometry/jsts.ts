@@ -20,6 +20,7 @@ import {
 import GeometryPrecisionReducer from 'jsts/org/locationtech/jts/precision/GeometryPrecisionReducer.js'
 import UnaryUnionOp from 'jsts/org/locationtech/jts/operation/union/UnaryUnionOp.js'
 import BufferOp from 'jsts/org/locationtech/jts/operation/buffer/BufferOp.js'
+import OverlayOp from 'jsts/org/locationtech/jts/operation/overlay/OverlayOp.js'
 import type { Point2D } from './types.ts'
 
 export const geometryFactory = new GeometryFactory()
@@ -66,6 +67,26 @@ export function robustBuffer(geom: Geometry, distance: number): Geometry {
     const reduced = GeometryPrecisionReducer.reduce(geom, fallbackPrecisionModel)
     return new BufferOp(reduced).getResultGeometry(distance)
   }
+}
+
+// Intersección robusta: same robustez que la unión (fallback a precisión fija ante
+// "non-noded intersection"). jsts 2.x no parchea Geometry.prototype (monkey.js no se
+// importa); la operación binaria se resuelve por OverlayOp, igual que hace monkey.js.
+export function robustIntersection(a: Geometry, b: Geometry): Geometry {
+  try {
+    return OverlayOp.intersection(a, b)
+  } catch {
+    const ra = GeometryPrecisionReducer.reduce(a, fallbackPrecisionModel)
+    const rb = GeometryPrecisionReducer.reduce(b, fallbackPrecisionModel)
+    return OverlayOp.intersection(ra, rb)
+  }
+}
+
+// Convierte un anillo cerrado Point2D (primer punto == último punto) en un Polígono
+// jsts. Devuelve `Geometry` (el tipo más amplio) para que los motores lo pasen
+// directo a robustUnion/robustBuffer sin fricción con las subclases.
+export function ringToPolygon(ring: Point2D[]): Geometry {
+  return geometryFactory.createPolygon(geometryFactory.createLinearRing(ring.map(toCoordinate)))
 }
 
 // Convierte un polígono jsts a Point2D[] (cerrado). Acepta Polygon o MultiPolygon

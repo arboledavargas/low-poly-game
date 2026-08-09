@@ -25,6 +25,7 @@ export interface CrossingBoardEntry {
   nodeId: string // nodo del grafo donde convergen
   center: Point2D // posición del cruce
   legIds: string[] // segmentos incidentes (StreetSegment.id)
+  polygon: Point2D[] // gorra del empalme (cerrado), para pintar el cruce por entidad
 }
 
 export type CityStatus = 'idle' | 'loading' | 'ready' | 'error'

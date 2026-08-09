@@ -64,4 +64,7 @@ export interface Crossing {
   nodeId: string // id del nodo del grafo donde convergen
   center: Point2D // posición del nodo
   legIds: string[] // segmentos incidentes (StreetSegment.id)
+  polygon: Point2D[] // "gorra" del empalme: unión de los buffers incidentes recortada
+  // a un disco alrededor del nodo (cerrado). Sobre ella el painter puede pintar la
+  // superficie del cruce sin depender de la carpeta global.
 }

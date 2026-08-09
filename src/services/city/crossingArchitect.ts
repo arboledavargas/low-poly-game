@@ -30,6 +30,7 @@ export class CrossingArchitect {
       nodeId: crossing.nodeId,
       center: crossing.center,
       legIds: crossing.legIds,
+      polygon: crossing.polygon,
     }))
 
     registerCrossings(entries)

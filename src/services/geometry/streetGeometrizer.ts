@@ -8,7 +8,7 @@
 // exportado y alineado a segmentos (decisión B: el streetSegmenter es la fuente única
 // de la geometría por arista).
 
-import { geometryFactory, polygonToPoints, robustUnion, toCoordinate } from './jsts.ts'
+import { polygonToPoints, ringToPolygon, robustUnion } from './jsts.ts'
 import type { Geometry } from 'jsts/org/locationtech/jts/geom.js'
 import type { StreetPolygon, StreetSegment } from './types.ts'
 
@@ -26,10 +26,4 @@ export class StreetGeometrizer {
     }
     return polygons
   }
-}
-
-// Cierra el bucle Point2D (primer punto == último punto) y lo convierte en un
-// Polígono jsts para poder unirlo.
-function ringToPolygon(ring: StreetSegment['polygon']) {
-  return geometryFactory.createPolygon(geometryFactory.createLinearRing(ring.map(toCoordinate)))
 }
