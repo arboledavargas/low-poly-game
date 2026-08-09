@@ -1,21 +1,15 @@
 // services/osm/types.ts
-// Contratos tipados para el pipeline OSM en 4 fases:
-//  1. Extracción cruda (RawOsmData)
-//  2. Grafo de calles (StreetGraph)
-//  3. Geometrización (StreetPolygon)
-//  4. Extracción de cuadras (BlockPolygon)
+// Contratos tipados de la fuente de datos OSM (extracción cruda en lat/lon).
+// La geometría del mundo (Point2D, StreetGraph, StreetPolygon, BlockPolygon) vive
+// en services/geometry/types.ts; aquí SOLO queda lo que describe OSM, no la geometría.
+
+import type { BlockPolygon, StreetGraph, StreetPolygon } from '../geometry/types.ts'
 
 export interface OSMBounds {
   minLat: number
   minLon: number
   maxLat: number
   maxLon: number
-}
-
-// Punto en el plano local del juego (metros, X/Z). No es lat/lon.
-export interface Point2D {
-  x: number
-  z: number
 }
 
 // -------- Fase 1: extracción cruda -----
@@ -41,41 +35,7 @@ export interface RawOsmData {
   ways: RawWay[]
 }
 
-// -------- Fase 2: grafo de calles -----
-
-// Tramo de calle entre dos nodos del grafo, con ancho derivado del tipo de vía.
-export interface StreetEdge {
-  id: string
-  from: string
-  to: string
-  highway: string
-  width: number // ancho asignado en metros (según highway)
-  points: Point2D[] // geometría en metros locales (incluye extremos y shape points)
-}
-
-// Grafo plano de calles: aristas + lookup de nodos.
-export interface StreetGraph {
-  edges: StreetEdge[]
-  nodes: Map<string, Point2D>
-}
-
-// -------- Fase 3: geometrización -----
-
-// Polígono de calle "engordada" (lista de vértices cerrada).
-export interface StreetPolygon {
-  points: Point2D[]
-}
-
-// -------- Fase 4: cuadras -----
-
-// Cuadra construible: polígono cerrado ya encogido (inset por el ancho de calles).
-export interface BlockPolygon {
-  id: number
-  points: Point2D[] // cerrado: primer punto == último punto
-  area: number // área útil en m²
-}
-
-// Salida del pipeline completo para un área.
+// Salida del pipeline completo para un área (une geometría del mundo con su bbox).
 export interface MapArea {
   bounds: OSMBounds
   blocks: BlockPolygon[]

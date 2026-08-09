@@ -5,7 +5,7 @@
 // El blackboard almacena SIEMPRE { x, z } (mundo); el housing solo las usa
 // internamente como { x, y } y se reconvierte al escribir resultados.
 
-import type { Point2D as WorldPoint } from '../osm/types.ts'
+import type { Point2D as WorldPoint } from '../geometry/types.ts'
 import type { Point2D as HousingPoint, Polygon as HousingPolygon } from '../housing/types.ts'
 
 export function toHousing(points: WorldPoint[]): HousingPolygon {

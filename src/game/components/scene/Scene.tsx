@@ -6,7 +6,7 @@ import { Camera } from '../camera/Camera'
 import { Floor } from '../floor/Floor'
 import { Sky } from '../sky/Sky'
 import { Player } from '../player/Player'
-import { OSMAreaPreview } from '../osm/OSMAreaPreview'
+import { CityPreview } from '../city/CityPreview'
 import { ToonEffects } from '../effects/ToonEffects'
 
 export function Scene() {
@@ -36,7 +36,7 @@ export function Scene() {
       <Sky />
       <Floor />
       <Player onGroupReady={handlePlayerGroupReady} />
-      <OSMAreaPreview />
+      <CityPreview />
       <Stats />
     </Canvas>
   )

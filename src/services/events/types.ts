@@ -15,11 +15,27 @@ export interface BlockParceledEvent {
   lotCount: number // hint: cuántos lotes quedaron (para UI/logs)
 }
 
+// Un grafo de calles terminó de escribirse en el blackboard (producido por
+// OsmArchitect, el proveedor). El grafo ENTERO vive en `cityBlackboard.rawGraph`; el
+// evento solo anuncia el hecho y unas métricas de hint.
+export interface GraphUpdatedEvent {
+  nodeCount: number // hint: nodos del grafo (para logs/UI)
+  edgeCount: number // hint: aristas del grafo (para logs/UI)
+}
+
+// Las calles geometrizadas terminaron de escribirse (producido por StreetArchitect).
+// De momento nadie escucha esto: es la señal que consumirá el generador de calles 3D.
+export interface StreetsGeneratedEvent {
+  streetCount: number // hint: nº de polígonos de calle publicados
+}
+
 // Contrato del mapa de eventos del bus. Type alias (no interface): las llaves
 // literales obtienen implicit index signature y satisfacen el constraint de mitt
 // `Emitter<Events extends Record<EventType, unknown>>`. El '*' (wildcard) sigue
 // disponible como en mitt.
 export type CityEvents = {
+  'graph:updated': GraphUpdatedEvent
+  'streets:generated': StreetsGeneratedEvent
   'block:generated': BlockGeneratedEvent
   'block:parceled': BlockParceledEvent
 }

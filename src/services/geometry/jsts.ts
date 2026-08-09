@@ -1,4 +1,4 @@
-// services/osm/jsts.ts
+// services/geometry/jsts.ts
 // Helpers sobre la librería jsts (Java Topology Suite → JS). Envuelve la creación de
 // geometrías y la conversión entre Point2D (x,z del juego) y Coordinate (x,y de jsts).
 // Un solo módulo centraliza los imports de jsts para que el resto del pipeline no

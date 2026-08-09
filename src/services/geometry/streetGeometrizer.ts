@@ -1,8 +1,9 @@
-// services/osm/streetGeometrizer.ts
-// FASE 3 — Geometrización.
-// Convierte el grafo de calles (líneas de grosor cero) en polígonos con volumen:
-// "engorda" cada arista con un buffer de ancho/2 y fusiona el resultado con una
-// unión robusta (fallback a precisión fija ante "non-noded intersection").
+// services/geometry/streetGeometrizer.ts
+// Geometrización del grafo de calles (antes FASE 3 del pipeline OSM; ahora la
+// ejecuta StreetArchitect). Convierte el grafo (líneas de grosor cero) en
+// polígonos con volumen: "engorda" cada arista con un buffer de ancho/2 y fusiona
+// el resultado con una unión robusta (fallback a precisión fija ante
+// "non-noded intersection"). Obra pura sobre StreetGraph; no conoce OSM.
 
 import BufferOp from 'jsts/org/locationtech/jts/operation/buffer/BufferOp.js'
 import { robustUnion, toLineString, polygonToPoints } from './jsts.ts'

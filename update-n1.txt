@@ -6,16 +6,6 @@ Desacoplar la extracción de datos OSM de la generación de geometría 3D,
 estableciendo el grafo matemático (nodos y aristas) como la única fuente
 de verdad para que los arquitectos (calles y lotes) reaccionen a él.
 
------------------------------------------------------------------------------
-PASO 1: ACTUALIZACIÓN DEL BLACKBOARD (services/city/blackboard.ts)
------------------------------------------------------------------------------
-1.1 Modificar la interfaz del proxy de Valtio para incluir el grafo crudo.
-    - Agregar `rawGraph: StreetGraph | null` al estado inicial.
-    - `rawGraph` almacenará la estructura matemática pura de la red vial
-      (Fase 2 de OSM: StreetGraphBuilder), sin geometría de render.
-1.2 Crear el método mutador `updateRawGraph(graph: StreetGraph)`.
-1.3 Crear el método mutador `clearStreets()` para limpiar la geometría
-    existente antes de regenerar.
 
 -----------------------------------------------------------------------------
 PASO 2: REFACTOR DEL OSM ARCHITECT (services/city/osmArchitect.ts)
@@ -57,24 +47,3 @@ PASO 4: CREACIÓN DEL BLOCK ARCHITECT (services/city/blockArchitect.ts)
       cuadra detectada.
       (Nota: El HousingArchitect existente ya escucha este evento y no
       necesita ser modificado).
-
------------------------------------------------------------------------------
-PASO 5: INTEGRACIÓN DE ARRANQUE (services/city/bootstrap.ts)
------------------------------------------------------------------------------
-5.1 Actualizar la función de inicialización de la ciudad.
-5.2 Instanciar los nuevos servicios en orden para que los listeners
-    estén activos antes del fetch:
-    - `new HousingArchitect()`
-    - `new BlockArchitect()`
-    - `new StreetArchitect()`
-5.3 Disparar el flujo llamando a `new OsmArchitect().run()`.
-
------------------------------------------------------------------------------
-PASO 6: CAPA DE RENDERIZADO (game/components/osm/StreetsLayer.tsx)
------------------------------------------------------------------------------
-6.1 Crear o actualizar el componente de R3F para las calles.
-6.2 Usar `useSnapshot(cityBlackboard)` para leer pasivamente el arreglo
-    de calles (`streets`).
-6.3 Mapear los polígonos 2D a `THREE.ShapeGeometry` usando `useMemo`
-    para evitar recálculos innecesarios en cada frame de React.
-=============================================================================

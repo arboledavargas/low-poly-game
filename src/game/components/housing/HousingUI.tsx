@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSnapshot } from 'valtio'
 import { cityBlackboard } from '../../../services/city/index.ts'
-import type { Point2D } from '../../../services/osm/types.ts'
+import type { Point2D } from '../../../services/geometry/types.ts'
 
 // Colores del debug: cuadras negras, casas azules.
 const BLOCK_COLOR = '#111111'

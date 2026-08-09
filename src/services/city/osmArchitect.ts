@@ -1,16 +1,20 @@
 // services/city/osmArchitect.ts
-// Arquitecto de la topografía: consume el servicio OSM y, por cada bloque extraído,
-// lo deja en el blackboard y produce 'block:generated'. Los consumidores no conocen
-// OSM: resuelven por blockId contra el blackboard.
+// PROVEEDOR de datos OSM (Fases 1 y 2 únicamente).
+// Su responsabilidad se redujo: ya NO geometriza calles (Fase 3) ni extrae cuadras
+// (Fase 4). Solo descarga las vías (RawExtractor), las convierte en el grafo de
+// calles (StreetGraphBuilder) y publica ESE grafo en el blackboard como ÚNICO punto
+// de verdad. Luego lo anuncia con 'graph:updated'; los arquitectos de calles y
+// cuadras (consumidores) reaccionan al evento.
 //
-// Contrato: primero se ESCRIBE el board, DESPUÉS se emite (un consumer que lee por
-// id ya encuentra la geometría).
+// Contrato: primero se ESCRIBE el grafo (updateRawGraph), DESPUÉS se emite, de forma
+// que un consumer que lee el board ya encuentra los datos.
 
 import { cityBus } from '../events/bus.ts'
-import { loadMapArea } from '../osm/maparea.ts'
 import { BLOCKS } from '../osm/config.ts'
-import { cityBlackboard, registerBlocks, registerStreets } from './blackboard.ts'
-import type { BlockBoardEntry } from './blackboard.ts'
+import { mergeRawAreas, toLocal } from '../osm/maparea.ts'
+import { RawExtractor } from '../osm/rawExtractor.ts'
+import { StreetGraphBuilder } from '../osm/streetGraph.ts'
+import { cityBlackboard, updateRawGraph } from './blackboard.ts'
 
 export class OsmArchitect {
   async run(): Promise<void> {
@@ -18,22 +22,24 @@ export class OsmArchitect {
     cityBlackboard.status = 'loading'
 
     try {
-      const areas = await Promise.all(BLOCKS.map((bounds, idx) => loadMapArea(bounds).then((area) => ({ area, idx }))))
+      // Fase 1: datos crudos por rectángulo (bbox). Si la red falla en uno, queda vacío
+      // y el resto sigue; el área degrada a "sin calles ni cuadras" sin romper nada.
+      const raws = await Promise.all(
+        BLOCKS.map(async (bounds) => {
+          try {
+            return await new RawExtractor(bounds).extract()
+          } catch (err) {
+            console.warn('[city] Overpass no disponible; área sin calles ni cuadras.', err)
+            return null
+          }
+        }),
+      )
 
-      for (const { area, idx } of areas) {
-        registerStreets(area.streets.map((street) => street.points))
+      // Fase 2: un solo grafo global, fusionando todos los rectángulos (dedupe por id).
+      const graph = new StreetGraphBuilder(toLocal).build(mergeRawAreas(raws))
 
-        const blocks: BlockBoardEntry[] = area.blocks.map((block) => ({
-          blockId: `a${idx}:${block.id}`,
-          polygon: block.points,
-          area: block.area,
-        }))
-        registerBlocks(blocks)
-
-        for (const block of blocks) {
-          cityBus.emit('block:generated', { blockId: block.blockId, area: block.area })
-        }
-      }
+      updateRawGraph(graph)
+      cityBus.emit('graph:updated', { nodeCount: graph.nodes.size, edgeCount: graph.edges.length })
 
       cityBlackboard.status = 'ready'
     } catch (err) {

@@ -5,7 +5,8 @@
 //   - Aristas: tramos entre dos nodos, con su ancho derivado del tag highway.
 // Los shape points intermedios del way se preservan en la geometría de la arista.
 
-import type { Point2D, RawOsmData, StreetEdge, StreetGraph } from './types.ts'
+import type { Point2D, StreetEdge, StreetGraph } from '../geometry/types.ts'
+import type { RawOsmData } from './types.ts'
 
 // Tipos de vía aptos para autos (los que cierran cuadras). El resto de OSM
 // (footway, path, cycleway, pedestrian, etc.) se ignora.

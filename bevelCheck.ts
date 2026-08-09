@@ -1,6 +1,6 @@
 import { loadMapArea } from './src/services/osm/maparea.ts'
 import { BLOCKS } from './src/services/osm/config.ts'
-import { generateHousingBlock } from './src/services/housing/index.ts'
+import { buildHousingBlock } from './src/services/housing/index.ts'
 import { sub } from './src/services/housing/geometry.ts'
 import type { OSMBounds, MapArea } from './src/services/osm/types.ts'
 import { writeFileSync, readFileSync, existsSync } from 'node:fs'
@@ -90,7 +90,7 @@ async function main() {
     const area = await loadCached(bounds)
     for (const block of area.blocks) {
       const poly: Polygon = block.points.map((p: any) => ({ x: p.x, y: p.z })) as Polygon
-      const { houses } = generateHousingBlock(poly, { count: 9999, seed: 1 })
+      const { houses } = buildHousingBlock(poly, { count: 9999, seed: 1 })
       for (const h of houses) {
         total++
         if (h.polygon.length <= 3) triangles++

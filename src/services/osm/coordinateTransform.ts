@@ -5,7 +5,7 @@
 // Adecuado solo para áreas pequeñas (<~50 km), donde la proyección equirectangular
 // es suficientemente precisa. No usar para tramos largos.
 
-import type { Point2D } from './types.ts'
+import type { Point2D } from '../geometry/types.ts'
 
 const EARTH_RADIUS = 6371000 // metros, radio medio de la Tierra
 const DEG_TO_RAD = Math.PI / 180

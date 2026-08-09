@@ -1,10 +1,11 @@
-// services/osm/blockExtracter.ts
-// FASE 4 — Extracción de cuadras.
-// Toma la red de calles (grafos → líneas) y detecta los ciclos/caras cerradas:
+// services/geometry/blockExtracter.ts
+// Extracción de cuadras (antes FASE 4 del pipeline OSM; ahora la ejecuta
+// BlockArchitect). Toma la red de calles y detecta los ciclos/caras cerradas:
 //   - Nodea la red con una unión robusta (fallback a precisión fija),
 //   - Polygoniza para obtener las caras cerradas,
 //   - Filtra las caras sin área útil,
 //   - "Encoge" cada cuadra con un buffer negativo (inset) por la mitad del ancho vial.
+// Obra pura sobre StreetGraph; no conoce OSM.
 
 import Polygonizer from 'jsts/org/locationtech/jts/operation/polygonize/Polygonizer.js'
 import type { Geometry } from 'jsts/org/locationtech/jts/geom.js'
