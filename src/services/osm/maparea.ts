@@ -12,6 +12,7 @@ import { makeGeoTransformer } from './coordinateTransform.ts'
 import { CITY_REFERENCE } from './config.ts'
 import { RawExtractor } from './rawExtractor.ts'
 import { StreetGraphBuilder } from './streetGraph.ts'
+import { StreetSegmenter } from '../geometry/streetSegmenter.ts'
 import { StreetGeometrizer } from '../geometry/streetGeometrizer.ts'
 import { BlockExtracter } from '../geometry/blockExtracter.ts'
 import type { MapArea, OSMBounds, RawNode, RawOsmData, RawWay } from './types.ts'
@@ -68,8 +69,9 @@ export async function loadMapArea(bounds: OSMBounds): Promise<MapArea> {
   const graphBuilder = new StreetGraphBuilder(transform.toLocal)
   const graph = graphBuilder.build(raw)
 
+  const segments = new StreetSegmenter().segment(graph)
   const geometrizer = new StreetGeometrizer()
-  const streets = geometrizer.geometrize(graph)
+  const streets = geometrizer.geometrize(segments)
 
   const extracter = new BlockExtracter()
   const blocks = extracter.extract(graph)

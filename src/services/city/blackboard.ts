@@ -5,7 +5,7 @@
 // Los polígonos se guardan SIEMPRE en coordenadas del mundo (X/Z), ya convertidas.
 
 import { proxy, ref } from 'valtio'
-import type { Point2D, StreetGraph } from '../geometry/types.ts'
+import type { Point2D, StreetGraph, StreetSegment } from '../geometry/types.ts'
 
 export interface BlockBoardEntry {
   blockId: string
@@ -28,7 +28,9 @@ export const cityBlackboard = proxy({
   // el proveedor (OsmArchitect) con ref() para que la geometría jsts trabaje sobre el
   // objeto nativo (sin proxy de Valtio sobre nodos/aristas).
   rawGraph: null as StreetGraph | null,
-  streets: [] as Point2D[][],
+  // Segmentos topológicos de calle (por arista del grafo). Los publica StreetArchitect;
+  // la superficie continua de asfalto la derivará StreetPainter (unión de estos).
+  streetSegments: [] as StreetSegment[],
   blocks: [] as BlockBoardEntry[],
   lots: [] as LotBoardEntry[],
 })
@@ -50,14 +52,15 @@ export function registerBlocks(entries: BlockBoardEntry[]): void {
   cityBlackboard.blocks.push(...entries)
 }
 
-export function registerStreets(streets: Point2D[][]): void {
-  cityBlackboard.streets.push(...streets)
+// El arquitecto de calles publica los segmentos topológicos y borra su capa antes de
+// regenerarla: se derivan SIEMPRE del grafo actual, así una re-emisión de
+// 'graph:updated' no acumula segmentos duplicados.
+export function registerStreetSegments(segments: StreetSegment[]): void {
+  cityBlackboard.streetSegments.push(...segments)
 }
 
-// El arquitecto de calles borra su capa antes de regenerarla: los polígonos se
-// derivan SIEMPRE del grafo actual, así una re-emisión de 'graph:updated' no acumula.
-export function clearStreets(): void {
-  cityBlackboard.streets = []
+export function clearStreetSegments(): void {
+  cityBlackboard.streetSegments = []
 }
 
 // El consumidor de lotes registra los resultados del housing (ya en X/Z mundo).

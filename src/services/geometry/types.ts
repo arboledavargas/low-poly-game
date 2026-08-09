@@ -32,6 +32,23 @@ export interface StreetPolygon {
   points: Point2D[]
 }
 
+// Segmento de calle con topología: es 1 arista del grafo + su geometría "engordada".
+// Cada segmento conserva el id y los nodos extremos de su arista (permite agrupar por
+// nodo y detectar intersecciones), su clase de vía y ancho (para materiales y reglas
+// de andenes) y su eje axial (para marcas/líneas). El `polygon` es el buffer a
+// width/2 — los segmentos quedan SUPERPUESTOS en los cruces; el vestido/partición de
+// intersecciones se resuelve en los consumidores (StreetPainter / SidewalkArchitect).
+export interface StreetSegment {
+  id: string // id del edge fuente (único en el grafo)
+  fromNode: string // nodo inicial del tramo
+  toNode: string // nodo final del tramo
+  highway: string // clase de vía (residential, service, ...)
+  width: number // ancho asignado en metros
+  centerline: Point2D[] // eje axial = edge.points (para marcas/líneas)
+  polygon: Point2D[] // buffer a width/2, cerrado (para asfalto y bordes)
+  length: number // m de eje (para reglas por metro)
+}
+
 // Cuadra construible: polígono cerrado ya encogido (inset por el ancho de calles).
 export interface BlockPolygon {
   id: number

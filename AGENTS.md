@@ -18,12 +18,12 @@ Low-poly 3D city game prototype. React 19 + @react-three/fiber/drei, three.js, V
 ## City pipeline (services/city, event-driven)
 - `bootstrapCity()` (`bootstrap.ts`) instantiates the consumers and fires the provider once (idempotent).
 - Event chain: `OsmArchitect` (provider) → writes `cityBlackboard.rawGraph` (the `StreetGraph`, `ref()`-wrapped) → emits `graph:updated` → `StreetArchitect` + `BlockArchitect` (consumers) react → `BlockArchitect` emits `block:generated` per block → `HousingArchitect` parcels → `block:parceled`.
-- `StreetArchitect` clears its layer (`clearStreets()`) then regenerates from the graph and emits `streets:generated` (no listener yet; reserved for the 3D street generator).
+- `StreetArchitect` clears its layer (`clearStreetSegments()`) then regenerates topology-aware `StreetSegment[]` (per graph edge: id, from/to nodes, highway, width, centerline, buffered polygon, length) via `streetSegmenter` and emits `streets:generated` (no listener yet; reserved for `StreetPainter`). The merged asphalt surface is NOT produced here — `StreetPainter` will derive it by unioning segments.
 - `OsmArchitect` runs only OSM phases 1–2 (fetch + build graph); it never geometrizes streets or extracts blocks. Consumers read `rawGraph` from the blackboard and never touch OSM. Block ids are `a0:{n}` (the graph is a single merged world).
 
 ## Math/geometry layer (services/geometry)
-- Pure computational geometry over the world graph. NOT OSM-specific: the same `StreetGraph` could come from a procedurally generated street network. Contract types live in `geometry/types.ts` (`Point2D` meters X/Z, `StreetEdge`, `StreetGraph`, `StreetPolygon`, `BlockPolygon`).
-- `streetGeometrizer.ts` buffers each edge by width/2 and unifies (jsts `UnaryUnionOp`) into street polygons. `blockExtracter.ts` nodeáres+Polygonizer to find enclosed faces, then negative buffer (inset) → `BlockPolygon[]`. Both are pure engines: `StreetGraph` in → polygons out.
+- Pure computational geometry over the world graph. NOT OSM-specific: the same `StreetGraph` could come from a procedurally generated street network. Contract types live in `geometry/types.ts` (`Point2D` meters X/Z, `StreetEdge`, `StreetGraph`, `StreetSegment`, `StreetPolygon`, `BlockPolygon`).
+- `streetSegmenter.ts` maps each `StreetEdge` → `StreetSegment` (buffered at width/2, keeps centerline/highway/nodes; polygons overlap at junctions by design — partition is the consumer's job). `streetGeometrizer.ts` unions segment polygons into the asphalt surface (currently no caller; `StreetPainter` will use it). `blockExtracter.ts` nodeáres+Polygonizer to find enclosed faces, then negative buffer (inset) → `BlockPolygon[]`. All are pure engines: `StreetGraph` in → geometry out.
 - `jsts.ts` centralizes the jsts imports/helpers (`robustUnion`, `robustBuffer`, coordinate conversion). jsts is v2.12, has TS types; deep imports with explicit `.js` (e.g. `jsts/org/locationtech/jts/operation/buffer/BufferOp.js`). **Do not use TS parameter properties (`constructor(private readonly x)`) — `erasableSyntaxOnly` forbids them; declare fields explicitly.**
 
 ## OpenStreetMap service
@@ -33,7 +33,7 @@ Low-poly 3D city game prototype. React 19 + @react-three/fiber/drei, three.js, V
 - The 4-phase chain (including geometry phases 3–4) lives spread across `osm/` + `geometry/`: `maparea.ts` (`loadMapArea`) still chains all 4 for the dev script `bevelCheck.ts`, while the app runs phases 1–2 in `OsmArchitect` and 3–4 in `StreetArchitect`/`BlockArchitect` (see City pipeline). `maparea.ts` also exports `mergeRawAreas()` (dedupes `RawOsmData[]` by node/way id into one dataset) and `toLocal` (the shared transformer).
 - `config.ts` holds `CITY_REFERENCE` (game origin 0,0 in lat/lon) and `BLOCKS` (array of bbox `OSMBounds`). `coordinateTransform.ts` exposes a single global `makeGeoTransformer(CITY_REFERENCE)`: all blocks share one X/Z meter space centered at the game origin.
 - `osm/types.ts` has only OSM contracts (`OSMBounds`, `RawNode`, `RawWay`, `RawOsmData`, `MapArea`).
-- Preview: `game/components/city/CityPreview.tsx` composes three independent layers reading the blackboard — `StreetLayer.tsx` (grey), `BlockLayer.tsx` (green) and `LotLayer.tsx` (yellow) — sharing helpers in `shapeUtils.ts`; the bootstrap fires from the preview.
+- Preview: `game/components/city/CityPreview.tsx` composes layers reading the blackboard — `BlockLayer.tsx` (green) and `LotLayer.tsx` (yellow) — sharing helpers in `shapeUtils.ts`; the bootstrap fires from the preview. The street layer was removed: `StreetArchitect` publishes segments only, and the asphalt surface will come from the future `StreetPainter` (so the preview currently shows blocks + lots, no grey streets).
 - To add a block, append a bbox to `BLOCKS[]` in `config.ts` — no other wiring needed (preview iterates `BLOCKS`).
 
 ## House generation — two parallel families, easy to confuse

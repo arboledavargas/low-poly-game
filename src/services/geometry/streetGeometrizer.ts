@@ -1,21 +1,22 @@
 // services/geometry/streetGeometrizer.ts
-// Geometrización del grafo de calles (antes FASE 3 del pipeline OSM; ahora la
-// ejecuta StreetArchitect). Convierte el grafo (líneas de grosor cero) en
-// polígonos con volumen: "engorda" cada arista con un buffer de ancho/2 y fusiona
-// el resultado con una unión robusta (fallback a precisión fija ante
-// "non-noded intersection"). Obra pura sobre StreetGraph; no conoce OSM.
+// Fusor de la carpeta asfáltica: une los `polygon` de los segmentos en la superficie
+// continua de calle (unión robusta, fallback a precisión fija ante "non-noded
+// intersection"). El resultado es la base relleno sobre la que el StreetPainter pinta.
+//
+// NOTA: hoy no lo llama nadie — con el StreetArchitect publicando segmentos
+// (topología), la superficie la derivará el StreetPainter en su fase. Se mantiene
+// exportado y alineado a segmentos (decisión B: el streetSegmenter es la fuente única
+// de la geometría por arista).
 
-import BufferOp from 'jsts/org/locationtech/jts/operation/buffer/BufferOp.js'
-import { robustUnion, toLineString, polygonToPoints } from './jsts.ts'
+import { geometryFactory, polygonToPoints, robustUnion, toCoordinate } from './jsts.ts'
 import type { Geometry } from 'jsts/org/locationtech/jts/geom.js'
-import type { StreetGraph, StreetPolygon } from './types.ts'
+import type { StreetPolygon, StreetSegment } from './types.ts'
 
 export class StreetGeometrizer {
-  geometrize(graph: StreetGraph): StreetPolygon[] {
-    if (graph.edges.length === 0) return []
+  geometrize(segments: StreetSegment[]): StreetPolygon[] {
+    if (segments.length === 0) return []
 
-    const buffered = graph.edges.map((edge) => new BufferOp(toLineString(edge.points)).getResultGeometry(edge.width / 2))
-    const merged = robustUnion(buffered)
+    const merged = robustUnion(segments.map((s) => ringToPolygon(s.polygon)))
 
     const polygons: StreetPolygon[] = []
     for (let i = 0; i < merged.getNumGeometries(); i++) {
@@ -25,4 +26,10 @@ export class StreetGeometrizer {
     }
     return polygons
   }
+}
+
+// Cierra el bucle Point2D (primer punto == último punto) y lo convierte en un
+// Polígono jsts para poder unirlo.
+function ringToPolygon(ring: StreetSegment['polygon']) {
+  return geometryFactory.createPolygon(geometryFactory.createLinearRing(ring.map(toCoordinate)))
 }
