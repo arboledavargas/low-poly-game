@@ -82,6 +82,18 @@ export function robustIntersection(a: Geometry, b: Geometry): Geometry {
   }
 }
 
+// Diferencia robusta: resto `b` de `a` (misma robustez/fallback que la intersección).
+// La usa BlockExtracter para recalcar las cuadras: cara − superficie de asfalto.
+export function robustDifference(a: Geometry, b: Geometry): Geometry {
+  try {
+    return OverlayOp.difference(a, b)
+  } catch {
+    const ra = GeometryPrecisionReducer.reduce(a, fallbackPrecisionModel)
+    const rb = GeometryPrecisionReducer.reduce(b, fallbackPrecisionModel)
+    return OverlayOp.difference(ra, rb)
+  }
+}
+
 // Convierte un anillo cerrado Point2D (primer punto == último punto) en un Polígono
 // jsts. Devuelve `Geometry` (el tipo más amplio) para que los motores lo pasen
 // directo a robustUnion/robustBuffer sin fricción con las subclases.
