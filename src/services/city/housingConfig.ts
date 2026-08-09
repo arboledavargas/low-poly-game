@@ -1,43 +1,31 @@
 // services/city/housingConfig.ts
-// Política de parcelación automática del HousingArchitect:
-//   - `count` se deriva del área del bloque (hint de block:generated): área / m²PorLote,
+// Política de parcelación automática del HousingArchitect (acercamiento vecinal):
+//   - `count` se deriva del área del bloque (hint de block:generated): área / m²PorLote
 //   - `seed` se deriva del blockId (hash determinista) para reproducibilidad por cuadra.
-// Opciones base configurables aquí (una sola palanca por manzana).
+// La política es mínima: densidad + límites; el resto lo decide cada hogar localmente.
 
 import type { HousingBlockOptions } from '../housing/types.ts'
 
 export interface HousingPolicy {
-  // m² netos de bloque por cada lote a generar.
+  // m² netos de bloque por cada hogar a intentar construir.
   squareMetersPerLot: number
   minCount: number
   maxCount: number
-  // Opciones que se aplican a TODAS las cuadras (seed/count se sobrescriben).
-  base: Omit<HousingBlockOptions, 'count' | 'seed'>
 }
 
 export const HOUSING_POLICY: HousingPolicy = {
-  squareMetersPerLot: 150,
-  minCount: 2,
-  maxCount: 24,
-  base: {
-    gap: 0,
-    margin: 2,
-    widthVariance: 0.25,
-    depthVariance: 0.1,
-    internalLayout: 'backyards',
-    cornerHandling: 'wrap',
-    shape: 'rectangle',
-  },
+  squareMetersPerLot: 120,
+  minCount: 6,
+  maxCount: 60,
 }
 
-// Opciones finales por bloque. `blockId` garantiza el mismo reparto cada ejecución.
+// Opciones finales por bloque. `blockId` garantiza el mismo vecindario cada ejecución.
 export function housingOptionsFor(areaM2: number, blockId: string): HousingBlockOptions {
   const count = Math.max(
     HOUSING_POLICY.minCount,
     Math.min(HOUSING_POLICY.maxCount, Math.round(areaM2 / HOUSING_POLICY.squareMetersPerLot)),
   )
   return {
-    ...HOUSING_POLICY.base,
     count,
     seed: hashString(blockId),
   }

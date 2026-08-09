@@ -136,6 +136,41 @@ export function raySegmentHit(origin: Point2D, dir: Point2D, a: Point2D, b: Poin
   return { t, u }
 }
 
+export interface BoundaryHit {
+  t: number
+  u: number
+  edgeKey: string
+}
+
+// Como el raycast clásico pero IDENTIFICA el borde golpeado (para emparejar el lote
+// opuesto) y con FILTRO DIRECCIONAL: un rayo debe buscar la cara OPUESTA de la
+// manzana, no las paredes laterales. Los bordes casi PARALELOS al rayo (las calles
+// vecinas, que "engañan" a un lote de esquina y lo aplastan) se descartan:
+//   aligned = |rayo x bordeDir|  (0 = paralelo, 1 = perpendicular)
+// Solo se consideran bordes razonablemente perpendiculares al rayo (aligned>=tol).
+// `tol` por defecto 0.5 ≈ bordes con ángulo al rayo de al menos 30°.
+export function nearestBoundaryHit(
+  origin: Point2D,
+  dir: Point2D,
+  edges: Array<{ a: Point2D; b: Point2D; key: string }>,
+  skipKey: string,
+  maxDistance: number,
+  tol = 0.5,
+): RayHit & { edgeKey: string } | null {
+  const n = normalize(dir)
+  let best: (RayHit & { edgeKey: string }) | null = null
+  for (const edge of edges) {
+    if (edge.key === skipKey) continue
+    const aligned = Math.abs(cross(n, normalize(sub(edge.b, edge.a))))
+    if (aligned < tol) continue // pared lateral casi paralela al rayo → ignorar
+    const hit = raySegmentHit(origin, n, edge.a, edge.b)
+    if (hit === null) continue
+    if (best === null || hit.t < best.t) best = { ...hit, edgeKey: edge.key }
+  }
+  if (best === null) return null
+  return { ...best, t: Math.min(best.t, maxDistance) }
+}
+
 // Primer corte del rayo hacia el interior construible: el borde más cercano
 // (excluyendo `skip`). Devuelve la distancia o Infinity si no encuentra borde.
 export function nearestBoundary(
@@ -145,14 +180,8 @@ export function nearestBoundary(
   skipKey: string,
   maxDistance: number,
 ): number {
-  let best = Infinity
-  for (const edge of edges) {
-    if (edge.key === skipKey) continue
-    const hit = raySegmentHit(origin, dir, edge.a, edge.b)
-    if (hit === null) continue
-    if (hit.t < best) best = hit.t
-  }
-  return Math.min(best, maxDistance)
+  const hit = nearestBoundaryHit(origin, dir, edges, skipKey, maxDistance)
+  return hit === null ? maxDistance : hit.t
 }
 
 // Recorte de un polígono al semi-plano delimitado por la línea que pasa por `vertex`

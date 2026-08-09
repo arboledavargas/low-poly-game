@@ -18,7 +18,6 @@ export interface LotBoardEntry {
   blockId: string
   polygon: Point2D[] // cerrado, X/Z mundo
   area: number
-  macro: boolean
 }
 
 export type CityStatus = 'idle' | 'loading' | 'ready' | 'error'

@@ -21,12 +21,11 @@ export class HousingArchitect {
     if (!entry) return
 
     const options = housingOptionsFor(event.area, event.blockId)
-    const { lots } = generateHousingBlock(toHousing(entry.polygon), options)
+    const { houses } = generateHousingBlock(toHousing(entry.polygon), options)
 
-    const boardLots: Array<Omit<LotBoardEntry, 'lotId' | 'blockId'>> = lots.map((lot) => ({
-      polygon: toWorld(lot.polygon),
-      area: lot.area,
-      macro: lot.macro,
+    const boardLots: Array<Omit<LotBoardEntry, 'lotId' | 'blockId'>> = houses.map((house) => ({
+      polygon: toWorld(house.polygon),
+      area: house.area,
     }))
     const lotCount = registerLots(event.blockId, boardLots)
 
