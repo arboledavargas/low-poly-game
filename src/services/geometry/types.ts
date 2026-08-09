@@ -55,3 +55,13 @@ export interface BlockPolygon {
   points: Point2D[] // cerrado: primer punto == último punto
   area: number // área útil en m²
 }
+
+// Cruce de calles: un nodo del grafo donde ≥2 segmentos convergen con giro real.
+// Objeto de "segundo nivel": no existe en el grafo, se deriva agrupando segmentos por
+// nodo compartido (StreetSegment.fromNode/toNode). Un pintor (CrossingPainter) lo
+// trata por entidad: empalme de la intersección, pasos de cebra, líneas de pare.
+export interface Crossing {
+  nodeId: string // id del nodo del grafo donde convergen
+  center: Point2D // posición del nodo
+  legIds: string[] // segmentos incidentes (StreetSegment.id)
+}

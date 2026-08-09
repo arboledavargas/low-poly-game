@@ -29,6 +29,12 @@ export interface StreetsGeneratedEvent {
   streetCount: number // hint: nº de polígonos de calle publicados
 }
 
+// Un cruce de calles quedó derivado y publicado (producido por CrossingArchitect).
+// CrossingPainter lo consumirá por entidad: empalme de intersección, pasos de cebra.
+export interface CrossingGeneratedEvent {
+  crossingId: string // key global del cruce (ej. "c:4321")
+}
+
 // Contrato del mapa de eventos del bus. Type alias (no interface): las llaves
 // literales obtienen implicit index signature y satisfacen el constraint de mitt
 // `Emitter<Events extends Record<EventType, unknown>>`. El '*' (wildcard) sigue
@@ -36,6 +42,7 @@ export interface StreetsGeneratedEvent {
 export type CityEvents = {
   'graph:updated': GraphUpdatedEvent
   'streets:generated': StreetsGeneratedEvent
+  'crossing:generated': CrossingGeneratedEvent
   'block:generated': BlockGeneratedEvent
   'block:parceled': BlockParceledEvent
 }

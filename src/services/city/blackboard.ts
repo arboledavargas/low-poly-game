@@ -20,6 +20,13 @@ export interface LotBoardEntry {
   area: number
 }
 
+export interface CrossingBoardEntry {
+  crossingId: string // key global (ej. "c:4321")
+  nodeId: string // nodo del grafo donde convergen
+  center: Point2D // posición del cruce
+  legIds: string[] // segmentos incidentes (StreetSegment.id)
+}
+
 export type CityStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 export const cityBlackboard = proxy({
@@ -31,6 +38,7 @@ export const cityBlackboard = proxy({
   // Segmentos topológicos de calle (por arista del grafo). Los publica StreetArchitect;
   // la superficie continua de asfalto la derivará StreetPainter (unión de estos).
   streetSegments: [] as StreetSegment[],
+  crossings: [] as CrossingBoardEntry[],
   blocks: [] as BlockBoardEntry[],
   lots: [] as LotBoardEntry[],
 })
@@ -61,6 +69,16 @@ export function registerStreetSegments(segments: StreetSegment[]): void {
 
 export function clearStreetSegments(): void {
   cityBlackboard.streetSegments = []
+}
+
+// El arquitecto de cruces publica sus entidades derivadas (agrupa segmentos por nodo)
+// y borra su capa antes de regenerarla, como el resto de arquitectos.
+export function registerCrossings(entries: CrossingBoardEntry[]): void {
+  cityBlackboard.crossings.push(...entries)
+}
+
+export function clearCrossings(): void {
+  cityBlackboard.crossings = []
 }
 
 // El consumidor de lotes registra los resultados del housing (ya en X/Z mundo).
