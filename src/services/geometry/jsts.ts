@@ -85,7 +85,7 @@ export function robustIntersection(a: Geometry, b: Geometry): Geometry {
 // Convierte un anillo cerrado Point2D (primer punto == último punto) en un Polígono
 // jsts. Devuelve `Geometry` (el tipo más amplio) para que los motores lo pasen
 // directo a robustUnion/robustBuffer sin fricción con las subclases.
-export function ringToPolygon(ring: Point2D[]): Geometry {
+export function ringToPolygon(ring: readonly Point2D[]): Geometry {
   return geometryFactory.createPolygon(geometryFactory.createLinearRing(ring.map(toCoordinate)))
 }
 

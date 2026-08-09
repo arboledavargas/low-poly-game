@@ -13,7 +13,7 @@ import type { Geometry } from 'jsts/org/locationtech/jts/geom.js'
 import type { StreetPolygon, StreetSegment } from './types.ts'
 
 export class StreetGeometrizer {
-  geometrize(segments: StreetSegment[]): StreetPolygon[] {
+  geometrize(segments: readonly StreetSegment[]): StreetPolygon[] {
     if (segments.length === 0) return []
 
     const merged = robustUnion(segments.map((s) => ringToPolygon(s.polygon)))

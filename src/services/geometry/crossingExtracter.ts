@@ -21,8 +21,8 @@ const STRAIGHT_DEG = 165
 const CAP_MARGIN = 0.5
 
 export class CrossingExtracter {
-  extract(segments: StreetSegment[]): Crossing[] {
-    const grouped = new Map<string, { node: Point2D; legs: { id: string; into: Point2D; width: number; polygon: Point2D[] }[] }>()
+  extract(segments: readonly StreetSegment[]): Crossing[] {
+    const grouped = new Map<string, { node: Point2D; legs: { id: string; into: Point2D; width: number; polygon: readonly Point2D[] }[] }>()
 
     // 1) Agrupar tramos por nodo extremo (from y to), con su geometría y ancho.
     for (const seg of segments) {
@@ -64,7 +64,7 @@ export class CrossingExtracter {
 }
 
 // Gorra del cruce: unión robusta de los buffers incidentes ∩ disco alrededor del nodo.
-function buildCap(node: Point2D, legs: { width: number; polygon: Point2D[] }[]): Point2D[] {
+function buildCap(node: Point2D, legs: { width: number; polygon: readonly Point2D[] }[]): Point2D[] {
   const maxWidth = Math.max(...legs.map((leg) => leg.width))
   const radius = maxWidth / 2 + CAP_MARGIN
 

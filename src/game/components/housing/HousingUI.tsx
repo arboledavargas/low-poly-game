@@ -11,7 +11,9 @@ import { useSnapshot } from 'valtio'
 import { cityBlackboard } from '../../../services/city/index.ts'
 import type { Point2D } from '../../../services/geometry/types.ts'
 
-// Colores del debug: cuadras negras, casas azules.
+// Colores del debug: calles grises, cuadras negras, casas azules.
+const STREET_COLOR = '#888888'
+const STREET_FILL = 'rgba(120,120,120,0.55)'
 const BLOCK_COLOR = '#111111'
 const BLOCK_FILL = 'rgba(0,0,0,0.04)'
 const LOT_COLOR = '#1f6fd6'
@@ -127,7 +129,7 @@ function drawPolygon(ctx: CanvasRenderingContext2D, points: readonly Point2D[], 
 export function HousingUI() {
   const [open, setOpen] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const { blocks, lots } = useSnapshot(cityBlackboard)
+  const { blocks, lots, streetSegments } = useSnapshot(cityBlackboard)
 
   useEffect(() => {
     if (!open) return
@@ -149,6 +151,7 @@ export function HousingUI() {
     ctx.fillRect(0, 0, w, h)
 
     const polys: ReadonlyArray<readonly Point2D[]> = [
+      ...streetSegments.map((s) => s.polygon),
       ...blocks.map((b) => b.polygon),
       ...lots.map((l) => l.polygon),
     ]
@@ -162,10 +165,12 @@ export function HousingUI() {
     const t = fitScale(polys, w, h, 24)
 
     // Casas encima de cuadras: como los lotes están inscritos en su cuadra, dibujamos
-    // primero los cuadras (negro) y después las casas (azul) para que se lean.
+    // primero los cuadras (negro) y después las casas (azul) para que se lean. Las
+    // calles (segmentos bufereados de StreetArchitect) van de fondo.
+    for (const seg of streetSegments) drawPolygon(ctx, seg.polygon, t, STREET_COLOR, STREET_FILL, 1)
     for (const block of blocks) drawPolygon(ctx, block.polygon, t, BLOCK_COLOR, BLOCK_FILL, 2)
     for (const lot of lots) drawPolygon(ctx, lot.polygon, t, LOT_COLOR, LOT_FILL, 1.5)
-  }, [open, blocks, lots])
+  }, [open, blocks, lots, streetSegments])
 
   // ESC cierra la información (además del botón "Cerrar").
   useEffect(() => {
@@ -187,7 +192,7 @@ export function HousingUI() {
         <div style={overlay}>
           <div style={header}>
             <h1 style={title}>
-              housing <span style={{ color: '#999', fontSize: '13px' }}>· {blocks.length} cuadras · {lots.length} casas</span>
+              housing <span style={{ color: '#999', fontSize: '13px' }}>· {streetSegments.length} tramos · {blocks.length} cuadras · {lots.length} casas</span>
             </h1>
             <button style={closeBtn} onClick={() => setOpen(false)}>
               Cerrar [esc]

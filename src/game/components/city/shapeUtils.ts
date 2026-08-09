@@ -7,6 +7,9 @@ import type { Point2D } from '../../../services/geometry/types.ts'
 
 export const PREVIEW_Y = 0.3 // calles sobre el piso; cuadras y lotes arriba
 
+// Línea del eje de calle: flota justo encima del asfalto del StreetPainter.
+export const STREET_LINE_Y = PREVIEW_Y + 0.1
+
 // Convierte un polígono Point2D a un Shape de three (coordenadas X/Z -> XY).
 // Acepta readonly: el snapshot de Valtio congela los arrays.
 export function shapeFromPoints(points: readonly Point2D[]): THREE.Shape {

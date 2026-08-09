@@ -44,8 +44,8 @@ export interface StreetSegment {
   toNode: string // nodo final del tramo
   highway: string // clase de vía (residential, service, ...)
   width: number // ancho asignado en metros
-  centerline: Point2D[] // eje axial = edge.points (para marcas/líneas)
-  polygon: Point2D[] // buffer a width/2, cerrado (para asfalto y bordes)
+  centerline: readonly Point2D[] // eje axial = edge.points (para marcas/líneas)
+  polygon: readonly Point2D[] // buffer a width/2, cerrado (para asfalto y bordes)
   length: number // m de eje (para reglas por metro)
 }
 
