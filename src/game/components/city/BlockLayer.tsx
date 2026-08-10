@@ -1,31 +1,42 @@
 // game/components/city/BlockLayer.tsx
-// Capa 3D de las cuadras construibles (verde, con el inset del blockExtracter).
-// Consume el blackboard (fuente de verdad): dibuja lo que el BlockArchitect publicó.
+// Capa 3D de las cuadras construibles (verde), drapeada sobre la montaña. Cada cuadra
+// se rellena con la rejilla DEM interior (ConformingDelaunay) para que siga lomas y
+// cañadas en vez de ser una tapa plana. Consume el blackboard (fuente de verdad).
 
+import { useMemo } from 'react'
 import { useSnapshot } from 'valtio'
 import * as THREE from 'three'
 import { cityBlackboard } from '../../../services/city/index.ts'
-import { PREVIEW_Y, shapeFromPoints } from './shapeUtils.ts'
+import { BLOCK_LIFT } from './shapeUtils.ts'
+import { drapePolygonAt } from './shapeUtils.ts'
+import { useGameSurface } from './useGameSurface.ts'
 
-// Encima de la capa de calles (polygonOffset -2).
-const blockMaterial = (
-  <meshBasicMaterial
-    color="#00cc66"
-    side={THREE.DoubleSide}
-    polygonOffset
-    polygonOffsetFactor={-2}
-    polygonOffsetUnits={-2}
-  />
-)
+const blockMaterial = <meshStandardMaterial color="#00cc66" side={THREE.DoubleSide} roughness={1} />
 
 export function BlockLayer() {
   const { blocks } = useSnapshot(cityBlackboard)
+  const gameSurface = useGameSurface()
+
+  const meshes = useMemo(() => {
+    if (!gameSurface) return []
+    const { surface: surf, baseY } = gameSurface
+    return blocks
+      .map((block) => {
+        const geo = drapePolygonAt(block.polygon, surf, baseY, BLOCK_LIFT, true)
+        if (geo.positions.length === 0) return null
+        const geometry = new THREE.BufferGeometry()
+        geometry.setAttribute('position', new THREE.BufferAttribute(geo.positions, 3))
+        geometry.setIndex(new THREE.BufferAttribute(geo.index, 1))
+        geometry.computeVertexNormals()
+        return geometry
+      })
+      .filter((g): g is THREE.BufferGeometry => g !== null)
+  }, [blocks, gameSurface])
 
   return (
     <group>
-      {blocks.map((block) => (
-        <mesh key={block.blockId} position={[0, PREVIEW_Y + 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <shapeGeometry args={[shapeFromPoints(block.polygon)]} />
+      {meshes.map((geometry, i) => (
+        <mesh key={i} geometry={geometry} receiveShadow>
           {blockMaterial}
         </mesh>
       ))}

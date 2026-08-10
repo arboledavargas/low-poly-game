@@ -1,39 +1,33 @@
 // game/components/city/shapeUtils.ts
-// Helpers compartidos de los preview 3D: convierten polígonos Point2D del blackboard
-// (coordenadas mundo X/Z) a geometrías de three. Comparten la cota de altura base.
+// Helpers compartidos de las capas de la ciudad "impresa" sobre el terreno: cotas de
+// apilado (lifts) y construcción de geometrías drapeadas (ver services/terrain/drape.ts).
+// Cada capa se eleva un poco sobre la anterior para apilar sin z-fighting; las cotas
+// son relativas al relieve (baseY ancla el origen en y≈0).
 
-import * as THREE from 'three'
+import type { SurfaceModel } from '../../../services/terrain/surfaceModel.ts'
+
+// Asfalto pegado al terreno; subjetes con el mismo DrapeOptions de cada capa.
+export const STREET_LIFT = 0.4
+// Cuadras construibles sobre el asfalto.
+export const BLOCK_LIFT = STREET_LIFT + 0.6
+// Lotes (relleno translúcido) sobre las cuadras.
+export const LOT_LIFT = BLOCK_LIFT + 0.4
+// Contorno de lote algo más arriba que el relleno del lote (sin z-fight).
+export const LOT_OUTLINE_LIFT = LOT_LIFT + 0.1
+// Eje de calle (línea) flotando sobre el asfalto.
+export const STREET_LINE_LIFT = STREET_LIFT + 0.2
+
 import type { Point2D } from '../../../services/geometry/types.ts'
+import { drapePolygon } from '../../../services/terrain/drape.ts'
+import type { DrapedGeometry } from '../../../services/terrain/drape.ts'
 
-export const PREVIEW_Y = 0.3 // calles sobre el piso; cuadras y lotes arriba
-
-// Línea del eje de calle: flota justo encima del asfalto del StreetPainter.
-export const STREET_LINE_Y = PREVIEW_Y + 0.1
-
-// Convierte un polígono Point2D a un Shape de three (coordenadas X/Z -> XY).
-// Acepta readonly: el snapshot de Valtio congela los arrays.
-export function shapeFromPoints(points: readonly Point2D[]): THREE.Shape {
-  const shape = new THREE.Shape()
-  for (let i = 0; i < points.length; i++) {
-    const p = points[i]
-    if (i === 0) shape.moveTo(p.x, p.z)
-    else shape.lineTo(p.x, p.z)
-  }
-  const first = points[0]
-  shape.lineTo(first.x, first.z)
-  return shape
-}
-
-// Convierte un polígono Point2D cerrado a un buffer Float32Array de X/Y/Z en el plano
-// (para contornos). OJO: el relleno se monta con rotation=[-PI/2,0,0] sobre un shape
-// (x,y)=>(x,z), lo que refleja el eje Z; la línea debe repetir el MISMO espejo (z→-z)
-// para coincidir con los polígonos dibujados. La Y de cada vértice fija la altura.
-export function linePoints(points: readonly Point2D[], y: number): Float32Array {
-  const positions = new Float32Array(points.length * 3)
-  points.forEach((p, i) => {
-    positions[i * 3] = p.x
-    positions[i * 3 + 1] = y
-    positions[i * 3 + 2] = -p.z
-  })
-  return positions
+// Drapea un polígono de la ciudad contra la superficie y lo eleva según `lift`.
+export function drapePolygonAt(
+  points: readonly Point2D[],
+  surface: SurfaceModel,
+  baseY: number,
+  lift: number,
+  fillInterior = false
+): DrapedGeometry {
+  return drapePolygon(points, surface, { baseY, lift, fillInterior })
 }

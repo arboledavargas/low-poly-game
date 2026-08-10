@@ -4,6 +4,9 @@ import { createGridTexture } from '../../textures/gridTexture'
 const FLOOR_SIZE = 10000
 const CELL_SIZE = 5
 
+// Piso plano con textura de grilla: suelo base de la escena. Las capas de la ciudad
+// (asfalto, cuadras, lotes) se dibujan sobre él manteniendo su elevación relativa
+// (drapeado suave del DEM: las calles suben/bajan unos metros), pero sin la montaña.
 export function Floor() {
   const texture = useMemo(() => {
     const grid = createGridTexture()
