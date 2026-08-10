@@ -37,6 +37,13 @@ Low-poly 3D city game prototype. React 19 + @react-three/fiber/drei, three.js, V
 - `jsts.ts` centralizes the jsts imports/helpers (`robustUnion`, `robustBuffer`, `robustIntersection`, coordinate conversion). jsts is v2.12, has TS types; deep imports with explicit `.js` (e.g. `jsts/org/locationtech/jts/operation/buffer/BufferOp.js`). **Do not use TS parameter properties (`constructor(private readonly x)`) — `erasableSyntaxOnly` forbids them; declare fields explicitly.**
 - jsts 2.12 gotchas: `monkey.js` (which patches `Geometry.prototype.intersection`/`union`/etc.) is NOT imported by default — use `OverlayOp.intersection(a, b)` and `BufferOp`/`UnaryUnionOp` directly, not the prototype methods. `geometryFactory.createPoint({ x, y })` returns `undefined`; pass a `Coordinate` (use `toCoordinate`).
 
+## Shape grammar core (services/shapeGrammar, zero-dep)
+- Pure CGA-style shape grammar engine: `derive({ root, rules, seed, maxDepth })` walks a `Rules` map (symbol → `Rule`) over a `Shape` and produces the DERIVED TREE — no geometry built (the materializer lives in the game layer). CERO deps: no three, no jsts.
+- `Shape` = `{ id, symbol, scope, attrs, children, path }`; `Scope` = `{ rect, frame, size(axis), slice(axis,from,to) }` with `Axis = 'u' | 'v'` (u = "forward/depth", v = lateral). Rules reason in LOCAL numbers only; real-world transform happens in the adapter that derives `frame` from a polygon. See `types.ts`.
+- Combinators in `combinators.ts`: `split(axis, [{symbol, abs?|rel?, when?, set?}])`, `repeat(axis, {size, gap?, overflow:'trim'|'push'}, symbol, set?)`, `choose([{weight, rule}])` (uses `ctx.rng` → seed-driven), `when(cond, rule)`, `terminal`. A rule returns `Shape[]`; empty = no split (shape stays leaf). Engine auto-stops on missing rule, maxDepth, or no-progress (split that consumes nothing / identity rule).
+- Determinism: `rng.ts` mulberry32 + `fork` per child index → same seed + same grammar = same tree (feature: stable facades/lots per parcel).
+- Leave-out rule: this is the "brain"; geometry/viz adapters are game-layer functions, NOT generic interfaces. Don't add three/jsts here.
+
 ## OpenStreetMap service
 - `src/services/osm/` is the DATA SOURCE: downloads Medellín street `ways` from the Overpass API and turns them into a `StreetGraph` (phases 1–2 only). It never buffers streets or extracts blocks.
   1. `RawExtractor` — fetches `highway` ways + nodes, normalizes to `RawOsmData` (lat/lon). The only I/O class (`overpassClient.ts` builds the query).
