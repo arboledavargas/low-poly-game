@@ -28,6 +28,17 @@ export interface CrossingBoardEntry {
   polygon: Point2D[] // gorra del empalme (cerrado), para pintar el cruce por entidad
 }
 
+// Acera (ander/andén) de una manzana: la franja de asfalto que rodea el bloque y que
+// se sustrae ANTES de lotificar. `buildablePolygon` es lo que queda del bloque tras
+// quitar la acera — la superficie neta que consume el housing. Cuando no hay acera
+// (bloque demasiado chico para una franja útil), podbe ser el bloque completo.
+export interface SidewalkBoardEntry {
+  sidewalkId: string // key global (ej. "a0:12:sw")
+  blockId: string // bloque del que se extrajo la acera
+  buildablePolygon: Point2D[] // cerrado, X/Z mundo: bloque neto para el housing
+  buildableArea: number // área neta en m²
+}
+
 export type CityStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 export const cityBlackboard = proxy({
@@ -42,6 +53,7 @@ export const cityBlackboard = proxy({
   crossings: [] as CrossingBoardEntry[],
   blocks: [] as BlockBoardEntry[],
   lots: [] as LotBoardEntry[],
+  sidewalks: [] as SidewalkBoardEntry[],
 })
 
 // -------- helpers de escritura/consulta (mutaciones nativas sobre el proxy) --------
@@ -89,4 +101,15 @@ export function registerLots(blockId: string, lots: Array<Omit<LotBoardEntry, 'l
     cityBlackboard.lots.push({ ...lot, blockId, lotId: `${blockId}:${index++}` })
   }
   return lots.length
+}
+
+// El arquitecto de aceras publica el bloque neto (ya con la franja de asera restada).
+// Se registra SIEMPRE el buildablePolygon, incluso si no hay asera (coincide con el
+// bloque en ese caso): así el housing consume una sola fuente.
+export function registerSidewalk(entry: SidewalkBoardEntry): void {
+  cityBlackboard.sidewalks.push(entry)
+}
+
+export function getSidewalk(blockId: string): SidewalkBoardEntry | undefined {
+  return cityBlackboard.sidewalks.find((s) => s.blockId === blockId)
 }

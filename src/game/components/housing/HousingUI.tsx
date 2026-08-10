@@ -4,6 +4,7 @@
 // polígonos de los DOS sistemas en su posición real (X/Z del mundo):
 //   - Calles (StreetArchitect)        → relleno GRIS
 //   - Cuadras (blockExtracter)        → trazo NEGRO
+//   - Aceras (SidewalkArchitect)      → franja VERDE (bloque − neto)
 //   - Casas/lotes (HousingArchitect)  → trazo AZUL (+ fill tenue)
 // La vista se puede mover: ARRASTRAR para panear y RUEDA para hacer zoom anclado al
 // cursor (la ciudad crece y hace falta inspeccionar zonas puntuales). El fit inicial
@@ -34,6 +35,8 @@ const BLOCK_COLOR = '#111111'
 const BLOCK_FILL = 'rgba(0,0,0,0.04)'
 const LOT_COLOR = '#1f6fd6'
 const LOT_FILL = 'rgba(31,111,214,0.15)'
+// Aceras: verde. La franja de acera es la zona del bloque que ya no es construible.
+const SIDEWALK_FILL = 'rgba(21,180,80,0.5)'
 const BG = '#ffffff'
 
 const Btn = {
@@ -154,11 +157,16 @@ function drawPolygon(ctx: CanvasRenderingContext2D, points: readonly Point2D[], 
   ctx.stroke()
 }
 
+// Busca el bloque crudo de una acera por blockId (para reconstruir la franja).
+function blockBy(blocks: ReadonlyArray<{ blockId: string; polygon: readonly Point2D[] }>, blockId: string) {
+  return blocks.find((b) => b.blockId === blockId)
+}
+
 export function HousingUI() {
   const [open, setOpen] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [dragging, setDragging] = useState(false)
-  const { blocks, lots, streetSegments } = useSnapshot(cityBlackboard)
+  const { blocks, lots, streetSegments, sidewalks } = useSnapshot(cityBlackboard)
 
   // Vista actual (transform país→px). null = aún sin fit inicial (se calcula al dibujar).
   const [view, setView] = useState<View | null>(null)
@@ -199,9 +207,21 @@ export function HousingUI() {
 
     // Casas encima de cuadras: como los lotes están inscritos en su cuadra, dibujamos
     // primero los cuadras (negro) y después las casas (azul) para que se lean. Las
-    // calles (segmentos bufereados de StreetArchitect) van de fondo.
+    // calles (segmentos bufereados de StreetArchitect) van de fondo. Las aceras se
+    // pintan como la FRANJA verde = bloque original − neto (ver capa de aceras).
     for (const seg of streetSegments) drawPolygon(ctx, seg.polygon, t, STREET_COLOR, STREET_FILL, 1)
     for (const block of blocks) drawPolygon(ctx, block.polygon, t, BLOCK_COLOR, BLOCK_FILL, 2)
+
+    // Aceras (verde): por ser la franja bloque−neto, relleno el bloque con verde y
+    // repinto el interior (buildable) con el fill de las cuadras, dejando visible sólo
+    // la orla de acera. El interior queda como antes para que las casas se lean encima.
+    for (const sw of sidewalks) {
+      const block = blockBy(blocks, sw.blockId)
+      if (!block) continue
+      drawPolygon(ctx, block.polygon, t, 'transparent', SIDEWALK_FILL, 0)
+      drawPolygon(ctx, sw.buildablePolygon, t, BLOCK_COLOR, BLOCK_FILL, 2)
+    }
+
     for (const lot of lots) drawPolygon(ctx, lot.polygon, t, LOT_COLOR, LOT_FILL, 1.5)
   }
 
@@ -226,7 +246,7 @@ export function HousingUI() {
     } else {
       draw(canvas, view)
     }
-  }, [open, view, blocks, lots, streetSegments])
+  }, [open, view, blocks, lots, streetSegments, sidewalks])
 
   // Wheel zoom anclado al cursor (world point bajo el puntero queda fijo).
   const onWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {

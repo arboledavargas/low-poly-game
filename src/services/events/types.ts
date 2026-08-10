@@ -15,6 +15,14 @@ export interface BlockParceledEvent {
   lotCount: number // hint: cuántos lotes quedaron (para UI/logs)
 }
 
+// Un bloque quedó "asereado" (SidewalkArchitect sustrajo la franja de acera y publicó
+// el bloque neto). HousingArchitect lo consume en lugar de block:generated: lotifica
+// sobre la superficie construible real, no sobre el polígono bruto de la cuadra.
+export interface BlockSidewalkedEvent {
+  blockId: string // mismo key del bloque fuente
+  buildableArea: number // hint: área neta en m² tras la acera (para estimar `count`)
+}
+
 // Un grafo de calles terminó de escribirse en el blackboard (producido por
 // OsmArchitect, el proveedor). El grafo ENTERO vive en `cityBlackboard.rawGraph`; el
 // evento solo anuncia el hecho y unas métricas de hint.
@@ -44,5 +52,6 @@ export type CityEvents = {
   'streets:generated': StreetsGeneratedEvent
   'crossing:generated': CrossingGeneratedEvent
   'block:generated': BlockGeneratedEvent
+  'block:sidewalked': BlockSidewalkedEvent
   'block:parceled': BlockParceledEvent
 }

@@ -1,13 +1,14 @@
 // services/city/bootstrap.ts
 // Arranque único de la "casa": se instancian los consumers (StreetArchitect,
-// CrossingArchitect, BlockArchitect y HousingArchitect, que se suscriben al bus) y
-// se dispara el provider (OsmArchitect). La UI decide cuándo llamar a
-// bootstrapCity(); el estado vive en el blackboard (cityBlackboard.status).
+// CrossingArchitect, BlockArchitect, SidewalkArchitect y HousingArchitect, que se
+// suscriben al bus) y se dispara el provider (OsmArchitect). La UI decide cuándo
+// llamar a bootstrapCity(); el estado vive en el blackboard (cityBlackboard.status).
 
 import { OsmArchitect } from './osmArchitect.ts'
 import { StreetArchitect } from './streetArchitect.ts'
 import { CrossingArchitect } from './crossingArchitect.ts'
 import { BlockArchitect } from './blockArchitect.ts'
+import { SidewalkArchitect } from './sidewalkArchitect.ts'
 import { HousingArchitect } from './housingArchitect.ts'
 
 // Idempotente: en dev React StrictMode monta/desmonta dos veces el efecto.
@@ -16,9 +17,10 @@ let bootstrapped = false
 export function bootstrapCity(): void {
   if (bootstrapped) return
   bootstrapped = true
-  new HousingArchitect()     // consumer: escucha block:generated
   new StreetArchitect()      // consumer: escucha graph:updated
   new CrossingArchitect()    // consumer: escucha streets:generated
   new BlockArchitect()       // consumer: escucha graph:updated
+  new SidewalkArchitect()    // consumer: escucha block:generated
+  new HousingArchitect()     // consumer: escucha block:sidewalked
   void new OsmArchitect().run() // provider: extrae el grafo y emite graph:updated
 }
