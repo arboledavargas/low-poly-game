@@ -21,7 +21,10 @@ export function makeGeoTransformer(reference: LatLon) {
   return {
     // Convierte lat/lon a metros locales respecto al punto de referencia (0,0 del juego).
     toLocal(lat: number, lon: number): Point2D {
-      const x = (lon - reference.refLon) * scaleLon * DEG_TO_RAD
+      // X negado: en pantalla +x apunta hacia la izquierda del jugador cuando mira al
+      // Norte (+z); sin la negación el mapa queda espejado Este<->Oeste (las calles de
+      // la derecha salen a la izquierda y viceversa).
+      const x = -(lon - reference.refLon) * scaleLon * DEG_TO_RAD
       const z = (lat - reference.refLat) * EARTH_RADIUS * DEG_TO_RAD
       return { x, z }
     },

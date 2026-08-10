@@ -18,7 +18,7 @@ export function Floor() {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <planeGeometry args={[FLOOR_SIZE, FLOOR_SIZE]} />
-      <meshStandardMaterial map={texture} />
+      <meshStandardMaterial map={texture} transparent opacity={0} depthWrite={false} />
     </mesh>
   )
 }

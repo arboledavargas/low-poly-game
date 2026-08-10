@@ -39,11 +39,13 @@ export interface LoadGridOptions {
 const transform = makeGeoTransformer(CITY_REFERENCE)
 
 // Inverso de toLocal (ver coordinateTransform.ts): metros locales -> lat/lon.
+// toLocal niega X (para no espejar Este/Oeste en pantalla); la inversa debe negarlo
+// también, o el relieve del DEM no coincidiría con las calles.
 function toLatLon(p: Point2D): { lat: number; lon: number } {
   const scaleLon = EARTH_RADIUS * Math.cos(CITY_REFERENCE.refLat * DEG_TO_RAD)
   return {
     lat: CITY_REFERENCE.refLat + (p.z / EARTH_RADIUS) / DEG_TO_RAD,
-    lon: CITY_REFERENCE.refLon + (p.x / scaleLon) / DEG_TO_RAD,
+    lon: CITY_REFERENCE.refLon - (p.x / scaleLon) / DEG_TO_RAD,
   }
 }
 
