@@ -15,7 +15,7 @@ import { cityBus } from '../events/bus.ts'
 import { cityBlackboard, getFunctionalZone, registerMassing } from './blackboard.ts'
 import type { Shape } from '../shapeGrammar/types.ts'
 import { scopeFromFrame } from './massingAdapter.ts'
-import { orientedBoxFromPolygon } from '../geometry/obb.ts'
+import { orientedBoxFromPolygon, streetFrameFromPolygon } from '../geometry/obb.ts'
 import { hashString } from './housingConfig.ts'
 import { getRecipe } from '../recipes/index.ts'
 import type { MassingBoardEntry } from './blackboard.ts'
@@ -39,10 +39,12 @@ export class MassingArchitect {
     const recipe = getRecipe(RECIPE_ID)
     if (!recipe) return
 
-    // Marco local de la casa (OBB del footprint): la recipe genera y el voxelizer
-    // rasteriza en u/v locales para que las paredes queden rectas aunque el lote esté
-    // rotado en el mundo. El renderer coloca la malla con este frame.
-    const frame = orientedBoxFromPolygon(footprint.polygon)
+    // Marco local de la casa orientado al FRENTE: la arista del footprint más cercana
+    // a una calle (eje de StreetSegment) se convierte en v=0, la fachada — la puerta
+    // mira a la calle aunque el lote sea angosto y profundo. Si no hay calles aún,
+    // cae al bbox de área mínima (frente arbitrario).
+    const centerlines = cityBlackboard.streetSegments.map((s) => s.centerline)
+    const frame = streetFrameFromPolygon(footprint.polygon, centerlines) ?? orientedBoxFromPolygon(footprint.polygon)
     const scope = scopeFromFrame(frame)
     const root: Shape = {
       id: 'root',

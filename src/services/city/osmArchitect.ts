@@ -24,6 +24,8 @@ export class OsmArchitect {
     try {
       // Fase 1: datos crudos por rectángulo (bbox). Si la red falla en uno, queda vacío
       // y el resto sigue; el área degrada a "sin calles ni cuadras" sin romper nada.
+      // Pero si TODAS las áreas fallan (sin red / Overpass caído), la ciudad no puede
+      // construirse: se lanza para que el status pase a 'error' y la UI lo muestre.
       const raws = await Promise.all(
         BLOCKS.map(async (bounds) => {
           try {
@@ -34,6 +36,9 @@ export class OsmArchitect {
           }
         }),
       )
+      if (raws.every((r) => r === null)) {
+        throw new Error('Overpass API no disponible: todas las áreas fallaron')
+      }
 
       // Fase 2: un solo grafo global, fusionando todos los rectángulos (dedupe por id).
       const graph = new StreetGraphBuilder(toLocal).build(mergeRawAreas(raws))

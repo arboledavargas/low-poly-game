@@ -14,8 +14,12 @@ export interface Point2D {
 // voxeliza el massing. Las casas (lotes de OSM) vienen rotadas respecto a los ejes del
 // mundo; si rasterizáramos el polígono rotado sobre la rejilla global del boxel las
 // paredes quedarían en "escalones". En cambio cada casa se voxeliza en su propio marco
-// (u = eje largo del OBB, v = perpendicular) y el renderer la coloca en el mundo con
-// position=(originX, 0, originZ) y rotation.y = −theta. Y es el up del mundo (no rota).
+// y el renderer la coloca en el mundo con position=(originX, 0, originZ) y rotation.y
+// = −theta. Y es el up del mundo (no rota).
+//   u = dirección del FRENTE de la casa (la arista del lote que mira a la calle; el
+//       ancho de fachada uLen), no necesariamente el eje largo del lote.
+//   v = perpendicular hacia el INTERIOR del lote (profundidad vLen); la fachada vive
+//       en v=0 y los vértices del lote quedan con v ≥ 0.
 //   toLocal:  u = cos*dx + sin*dz ;  v = −sin*dx + cos*dz   (dx=x−originX, dz=z−originZ)
 //   toWorld:  x = originX + u*cos − v*sin ;  z = originZ + u*sin + v*cos
 export interface HouseFrame {
@@ -23,8 +27,8 @@ export interface HouseFrame {
   originZ: number
   cos: number // cos(theta): dirección del eje local u en el mundo
   sin: number // sin(theta)
-  uLen: number // ancho local (m), eje largo del OBB
-  vLen: number // profundidad local (m)
+  uLen: number // ancho local (m): extensión del frente (ancho de la fachada)
+  vLen: number // profundidad local (m): extensión del lote hacia el interior
   theta: number // ángulo de rotación (rad) — para el <group rotation={[0, −theta, 0]}>
 }
 
