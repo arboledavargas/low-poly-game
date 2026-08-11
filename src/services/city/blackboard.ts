@@ -65,10 +65,10 @@ export interface MassingFloor {
 }
 
 // Estructura volumétrica de UNA casa, derivada del footprint por una RECIPE del
-// catálogo (ver recipes/). Publica pisos + fachada (puerta/ventanas) para que el
-// renderer los dibuje. Todo está en el MARCO LOCAL de la casa (`frame`): el voxelizer
-// rasteriza sin transformar y el renderer coloca la malla con `position=frame.origin`
-// + `rotation.y = −frame.theta`. `derivedAt` conserva el símbolo raíz ("Building").
+// catálogo (ver recipes/). Publica pisos + fachada (puerta/ventanas) como datos
+// SEMÁNTICOS en metros y en el MARCO LOCAL de la casa (`frame`): un renderer low-poly
+// construye luego la geometría real (position=frame.origin + rotation.y = −frame.theta).
+// `derivedAt` conserva el símbolo raíz ("Building").
 export interface MassingBoardEntry {
   massingId: string // key global (ej. "a0:3:0:fp:m")
   footprintId: string // footprint del que se derivó

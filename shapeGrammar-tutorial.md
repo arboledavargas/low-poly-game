@@ -293,14 +293,12 @@ src/services/recipes/           ← LAS GRAMÁTICAS CONCRETAS (usan el core)
 src/services/city/              ← ORQUESTACIÓN (usan las recipes)
   functionalZoneAdapter.ts  materializer de "lote → footprint"
   massingArchitect.ts        escucha footprint:created, pide una recipe al registry
+  blackboard.ts              cityBlackboard.massings = la salida SEMÁNTICA
+                             (pisos + fachada en metros, listos para un renderer)
 
-src/services/boxel/assets/       ← EL DETALLE DEL VOXEL (assets de Blender)
-  door.ts / window.ts        reglas generativas (width,height celdas) → Stamp
-  registry.ts                getAsset(kind) — el voxelizer los consulta por kind
-
-src/game/components/city/         ← RENDERER VOXEL (consume recipes + assets)
-  massingVoxelizer.ts         { floors, facade } (metros) → Field boxel (celdas)
-  MassingLayer.tsx            un solo Field con todas las casas + <BoxelMesh>
+(El engine de voxels `services/boxel/` fue ELIMINADO: la recipe materializa
+datos semánticos y cualquier renderer — low-poly, voxel, lo que sea — los
+consume igual. El grammar/recipes/arquitectos no conocen el renderer.)
 ```
 
 El core nunca importa de la ciudad. La ciudad importa del core. Eso es a propósito:
@@ -344,16 +342,16 @@ la puerta. Sus parámetros:
 
 ```ts
 const params = {
-  floorHeight: 3.0,   // 15 celdas de alto a 20 cm/celda
-  doorWidth: 1.4, doorHeight: 2.2,   // 7×11 celdas
-  windowWidth: 1.2, windowHeight: 1.2, windowSill: 1.0,   // 6×6, sillín 5 celdas
+  floorHeight: 3.0,   // un piso de 3 m de alto
+  doorWidth: 1.4, doorHeight: 2.2,   // puerta 1.4×2.2
+  windowWidth: 1.2, windowHeight: 1.2, windowSill: 1.0,   // ventana 1.2×1.2, sillín de 1.0
   minWindows: 1, maxWindows: 2,
 }
 ```
 
-Los params son **múltiplos exactos de 0.2 m** (la resolución del boxel) a propósito:
-así cada hueco cae en un número entero de celdas y los voxel assets se estampan sin
-redondeos que dejen restos.
+Los params son **múltiplos exactos de 0.2 m** (puerta 1.4×2.2, ventana 1.2×1.2,
+sillín 1.0) a propósito: los vanos de la fachada quedan con medidas limpias y un
+futuro mesh low-poly los puede colocar/insetear sin redondeos.
 
 Y su salida semántica (lo que un renderer dibujará):
 
@@ -377,33 +375,26 @@ const out = recipe.materialize(tree, footprint.polygon)
 // → { floors, facade }  → cityBlackboard.massings
 ```
 
-### ¿Y el detalle? Los voxel assets
+### ¿Y el detalle? Lo decide el renderer
 
 La salida de la recipe es **semántica** (metros): "hay una puerta de 1.4×2.2 en la
-fachada". El detalle NO vive ahí — viviría a lo bruto como "un rectángulo de un solo
-color", cuadrado y sin gracia. El detalle vive en los **voxel assets**
-(`services/boxel/assets/`): los "assets de Blender" del voxel.
+fachada". El detalle NO vive en la recipe — viviría a lo bruto como "un rectángulo
+de un solo color", cuadrado y sin gracia. El detalle lo construirá el **renderer
+low-poly** (game layer, todavía por hacer) a partir de la `HouseFacade`: cada vano
+tiene `kind`, `x`, `y`, `width`, `height` en el marco local (v=0, orientado a la
+calle), y el renderer decide CÓMO SE VE — marco, repisa, vidrio — al construir los
+meshes.
 
-Un asset es una **regla generativa** que recibe el tamaño del hueco en celdas y
-devuelve una retícula celda a celda con sus materiales:
-
-```ts
-// assets/door.ts — la puerta 7×11: umbral piedra + marco + panel + manija
-const stamp = getAsset('door')({ width: 7, height: 11 })
-// cells[fila][col] → MaterialId  (fila 0 = la base de la puerta)
-```
-
-Así la separación queda en tres capas, no dos:
+Así la separación queda en tres capas:
 
 1. **Grammar** decide cómo cortar (shapeGrammar).
 2. **Materializer** (dentro de la recipe) decide QUÉ hay, DÓNDE y CUÁNTO grande — en
-   metros, sin saber que existen los boxels.
-3. **Voxel asset** decide CÓMO SE VE el detalle — marcos, manijas, repisas — en celdas.
+   metros, sin saber qué renderer lo dibujará.
+3. **Renderer low-poly / voxel** decide CÓMO SE VE el detalle.
 
-El voxelizer (`massingVoxelizer.ts`) solo estampa: convierte la posición del hueco a
-celdas, le pide el asset a `getAsset(kind)` y copia la retícula sobre la cara de la
-pared. Agregar un elemento nuevo (baranda, cornisa) es `registerAsset(kind, gen)` +
-que la recipe emita su `kind` — sin tocar ni el voxelizer ni la recipe de fondo.
+Un renderer voxel (el engine `services/boxel/` se eliminó) o un mesh low-poly
+consumen exactamente el mismo dato semántico: pisos (polígonos en u/v local del
+`frame` + alturas) + fachada (vanos en el marco local).
 
 **Por qué esto es potente:**
 
@@ -448,7 +439,7 @@ de empaque encima.
 3. Los **combinadores** (`split`, `repeat`, `choose`, `when`, `terminal`, `extrude`)
    son atajos para cortar sin hacer matemática a mano.
 4. **Mismo seed → mismo resultado**, siempre.
-5. La **gramática decide cómo cortar**; el **materializer decide qué/dónde/cuánto**;
-   el **voxel asset decide cómo se ve** el detalle en celdas. Y una **Recipe** empaqueta
+5. La **gramática decide cómo cortar**; el **materializer decide qué/dónde/cuánto**
+   en metros; el **renderer decide cómo se ve** el detalle. Una **Recipe** empaqueta
    gramática + materializer + parámetros para reusar edificios enteros sin copiar
    código — ya hay una en `recipes/singleFloorSmallHouse.ts`.

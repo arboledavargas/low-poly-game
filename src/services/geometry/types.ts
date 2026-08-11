@@ -10,12 +10,11 @@ export interface Point2D {
   z: number
 }
 
-// Marco local de una casa: el sistema de coordenadas ORIENTADO donde se genera y
-// voxeliza el massing. Las casas (lotes de OSM) vienen rotadas respecto a los ejes del
-// mundo; si rasterizáramos el polígono rotado sobre la rejilla global del boxel las
-// paredes quedarían en "escalones". En cambio cada casa se voxeliza en su propio marco
-// y el renderer la coloca en el mundo con position=(originX, 0, originZ) y rotation.y
-// = −theta. Y es el up del mundo (no rota).
+// Marco local de una casa: el sistema de coordenadas ORIENTADO donde se genera el
+// massing. Las casas (lotes de OSM) vienen rotadas respecto a los ejes del mundo; la
+// recipe materializa pisos y fachada en este marco (las estructuras quedan rectas
+// aunque el lote esté rotado) y un futuro renderer low-poly coloca la malla con
+// position=(originX, 0, originZ) y rotation.y = −theta. Y es el up del mundo (no rota).
 //   u = dirección del FRENTE de la casa (la arista del lote que mira a la calle; el
 //       ancho de fachada uLen), no necesariamente el eje largo del lote.
 //   v = perpendicular hacia el INTERIOR del lote (profundidad vLen); la fachada vive

@@ -12,7 +12,6 @@ import { useEffect } from 'react'
 import { bootstrapCity } from '../../../services/city/index.ts'
 import { BlockLayer } from './BlockLayer.tsx'
 import { LotLayer } from './LotLayer.tsx'
-import { MassingLayer } from './MassingLayer.tsx'
 import { StreetLineLayer } from './StreetLineLayer.tsx'
 import { StreetPainter } from './StreetPainter.tsx'
 
@@ -26,7 +25,6 @@ export function CityPreview() {
       <StreetPainter />
       <BlockLayer />
       <LotLayer />
-      <MassingLayer />
       <StreetLineLayer />
     </group>
   )
