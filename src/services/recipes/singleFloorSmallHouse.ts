@@ -28,13 +28,16 @@ export interface SingleFloorParams {
   maxWindows: number // 2
 }
 
+// Dimensiones en MÚLTIPLOS EXACTOS de 0.2 m (la resolución del boxel): así cada hueco
+// de la fachada cae en un número entero de celdas (puerta 1.4×2.2 = 7×11 celdas) y los
+// voxel assets se estampan sin redondeos que dejen restos.
 export const SINGLE_FLOOR_DEFAULTS: SingleFloorParams = {
-  floorHeight: 3.0,
-  doorWidth: 0.9,
-  doorHeight: 2.1,
-  windowWidth: 1.2,
-  windowHeight: 1.2,
-  windowSill: 0.9,
+  floorHeight: 3.0, // 15 celdas
+  doorWidth: 1.4, // 7 celdas
+  doorHeight: 2.2, // 11 celdas
+  windowWidth: 1.2, // 6 celdas
+  windowHeight: 1.2, // 6 celdas
+  windowSill: 1.0, // 5 celdas
   minWindows: 1,
   maxWindows: 2,
 }

@@ -16,6 +16,9 @@ export const LOT_LIFT = BLOCK_LIFT + 0.4
 export const LOT_OUTLINE_LIFT = LOT_LIFT + 0.1
 // Eje de calle (línea) flotando sobre el asfalto.
 export const STREET_LINE_LIFT = STREET_LIFT + 0.2
+// Base de las casas (voxelizadas por MassingLayer): sobre el contorno del lote para
+// no z-fighter con el relleno translúcido del lote.
+export const MASSING_LIFT = LOT_OUTLINE_LIFT + 0.2
 
 import type { Point2D } from '../../../services/geometry/types.ts'
 import { drapePolygon } from '../../../services/terrain/drape.ts'
