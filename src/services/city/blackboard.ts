@@ -5,7 +5,7 @@
 // Los polígonos se guardan SIEMPRE en coordenadas del mundo (X/Z), ya convertidas.
 
 import { proxy, ref } from 'valtio'
-import type { Point2D, StreetGraph, StreetSegment } from '../geometry/types.ts'
+import type { HouseFrame, Point2D, StreetGraph, StreetSegment } from '../geometry/types.ts'
 import type { HouseFacade } from '../recipes/types.ts'
 
 export interface BlockBoardEntry {
@@ -53,10 +53,11 @@ export interface FunctionalZoneBoardEntry {
   area: number // m²
 }
 
-// Piso materializado por MassingArchitect (estructura 3D de la casa).
+// Piso materializado por MassingArchitect (estructura 3D de la casa). El `polygon`
+// está en u/v LOCALES del marco de la casa (no en X/Z del mundo).
 export interface MassingFloor {
   index: number // 0 = planta baja
-  polygon: Point2D[] // cerrado, X/Z mundo (footprint real si cubre el 100% del lote)
+  polygon: Point2D[] // cerrado, u/v local del marco
   baseY: number // base del piso en Y mundo (0 = nivel del lote)
   topY: number // techo del piso
   height: number // altura del piso (m)
@@ -65,14 +66,17 @@ export interface MassingFloor {
 
 // Estructura volumétrica de UNA casa, derivada del footprint por una RECIPE del
 // catálogo (ver recipes/). Publica pisos + fachada (puerta/ventanas) para que el
-// renderer los dibuje. `derivedAt` conserva el símbolo raíz ("Building") para debug.
+// renderer los dibuje. Todo está en el MARCO LOCAL de la casa (`frame`): el voxelizer
+// rasteriza sin transformar y el renderer coloca la malla con `position=frame.origin`
+// + `rotation.y = −frame.theta`. `derivedAt` conserva el símbolo raíz ("Building").
 export interface MassingBoardEntry {
   massingId: string // key global (ej. "a0:3:0:fp:m")
   footprintId: string // footprint del que se derivó
   lotId: string
   blockId: string
   recipeId: string // id de la recipe que produjo el massing
-  floors: MassingFloor[]
+  frame: HouseFrame // marco local (origen mundo + orientación) de la casa
+  floors: MassingFloor[] // polígonos en u/v local
   facade: HouseFacade // muro frontal con puerta/ventanas (0 dims = muro ciego)
 }
 

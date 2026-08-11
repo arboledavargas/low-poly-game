@@ -14,7 +14,8 @@
 import { derive, scopeFromSize, scopeWithHeight, split } from '../shapeGrammar/index.ts'
 import type { Ctx, Rules } from '../shapeGrammar/engine.ts'
 import type { Shape } from '../shapeGrammar/types.ts'
-import type { Point2D } from '../geometry/types.ts'
+import type { HouseFrame, Point2D } from '../geometry/types.ts'
+import { toLocalPoint } from '../geometry/obb.ts'
 import type { FacadeElement, HouseFacade, HouseRecipeOutput, Recipe, RecipeFloor } from './types.ts'
 
 export interface SingleFloorParams {
@@ -126,16 +127,6 @@ function buildRules(p: SingleFloorParams): Rules<SingleFloorAttrs> {
 
 // ---------- materializer (árbol → datos semánticos) ----------
 
-function localBBox(polygon: readonly Point2D[]): { minX: number; minZ: number } {
-  let minX = Infinity
-  let minZ = Infinity
-  for (const pt of polygon) {
-    if (pt.x < minX) minX = pt.x
-    if (pt.z < minZ) minZ = pt.z
-  }
-  return { minX, minZ }
-}
-
 function ringArea(ring: readonly Point2D[]): number {
   if (ring.length < 3) return 0
   let sum = 0
@@ -147,15 +138,20 @@ function ringArea(ring: readonly Point2D[]): number {
   return Math.abs(sum) / 2
 }
 
-// Árbol → { floors, facade }. La fachada vive en el borde minZ del bbox del footprint
-// (el "frente" que da a la calle; el v=0 de la scope raíz). Los huecos Door/Window
-// heredan de la columna: x = minX + rect.ox, y = rect.oz (0 = nivel del lote).
-export function materializeSingleFloorHouse(tree: Shape, footprint: readonly Point2D[]): HouseRecipeOutput {
-  const { minX, minZ } = localBBox(footprint)
+// Árbol → { floors, facade } en el MARCO LOCAL de la casa. La fachada vive en el borde
+// v=0 del marco (el "frente" del OBB; el v=0 de la scope raíz). Los huecos Door/Window
+// heredan de la columna: x = rect.ox (offset en u local), y = rect.oz (0 = nivel del
+// lote). El polígono de los pisos es el footprint transformado a local.
+export function materializeSingleFloorHouse(
+  tree: Shape,
+  footprint: readonly Point2D[],
+  frame: HouseFrame,
+): HouseRecipeOutput {
+  const local = footprint.map((p) => toLocalPoint(frame, p))
   const floors: RecipeFloor[] = []
   const facade: HouseFacade = {
-    originX: minX,
-    originZ: minZ,
+    originX: 0,
+    originZ: 0,
     width: 0,
     height: 0,
     door: null,
@@ -172,17 +168,17 @@ export function materializeSingleFloorHouse(tree: Shape, footprint: readonly Poi
         const r = shape.scope.rect
         floors.push({
           index: (shape.attrs as { floor?: number }).floor ?? 0,
-          polygon: [...footprint],
+          polygon: [...local],
           baseY: r.oz,
           topY: r.oz + r.w,
           height: r.w,
-          area: ringArea(footprint),
+          area: ringArea(local),
         })
       } else if (shape.symbol === 'Door' || shape.symbol === 'Window') {
         const r = shape.scope.rect
         const el: FacadeElement = {
           kind: shape.symbol === 'Door' ? 'door' : 'window',
-          x: minX + r.ox,
+          x: r.ox,
           y: r.oz,
           width: r.u,
           height: r.w,

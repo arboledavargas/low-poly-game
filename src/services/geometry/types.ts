@@ -10,6 +10,24 @@ export interface Point2D {
   z: number
 }
 
+// Marco local de una casa: el sistema de coordenadas ORIENTADO donde se genera y
+// voxeliza el massing. Las casas (lotes de OSM) vienen rotadas respecto a los ejes del
+// mundo; si rasterizáramos el polígono rotado sobre la rejilla global del boxel las
+// paredes quedarían en "escalones". En cambio cada casa se voxeliza en su propio marco
+// (u = eje largo del OBB, v = perpendicular) y el renderer la coloca en el mundo con
+// position=(originX, 0, originZ) y rotation.y = −theta. Y es el up del mundo (no rota).
+//   toLocal:  u = cos*dx + sin*dz ;  v = −sin*dx + cos*dz   (dx=x−originX, dz=z−originZ)
+//   toWorld:  x = originX + u*cos − v*sin ;  z = originZ + u*sin + v*cos
+export interface HouseFrame {
+  originX: number // posición del origen local (u=0, v=0) en el mundo
+  originZ: number
+  cos: number // cos(theta): dirección del eje local u en el mundo
+  sin: number // sin(theta)
+  uLen: number // ancho local (m), eje largo del OBB
+  vLen: number // profundidad local (m)
+  theta: number // ángulo de rotación (rad) — para el <group rotation={[0, −theta, 0]}>
+}
+
 // Tramo de calle entre dos nodos del grafo, con ancho derivado del tipo de vía.
 export interface StreetEdge {
   id: string

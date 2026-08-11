@@ -1,15 +1,14 @@
 // services/city/massingAdapter.ts
-// Adapter de ENTRADA del MassingArchitect: footprint → Scope 2D del core (bbox +
-// frame identidad). La GRAMÁTICA y el materializer de cada casa viven ahora en las
-// recipes (services/recipes/); este archivo solo prepara el root scope del footprint.
+// Adapter de ENTRADA del MassingArchitect: frame → Scope 2D del core (bbox local del
+// OBB + frame identidad). La GRAMÁTICA y el materializer de cada casa viven ahora en
+// las recipes (services/recipes/); este archivo solo prepara el root scope a partir
+// del marco local de la casa (u = eje largo, v = profundidad).
 
 import { scopeFromSize } from '../shapeGrammar/index.ts'
 import type { Scope } from '../shapeGrammar/types.ts'
-import type { Point2D } from '../geometry/types.ts'
-import { lotBBox } from './functionalZoneAdapter.ts'
+import type { HouseFrame } from '../geometry/types.ts'
 
-// BBox del footprint → Scope 2D (w=0). La altura se la da la recipe (Building → extrude).
-export function scopeFromFootprint(polygon: readonly Point2D[]): Scope {
-  const { minX, minZ, maxX, maxZ } = lotBBox(polygon)
-  return scopeFromSize(maxX - minX, maxZ - minZ)
+// BBox del marco local (u×v) → Scope 2D (w=0). La altura se la da la recipe.
+export function scopeFromFrame(frame: HouseFrame): Scope {
+  return scopeFromSize(frame.uLen, frame.vLen)
 }

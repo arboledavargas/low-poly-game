@@ -14,7 +14,8 @@
 import { cityBus } from '../events/bus.ts'
 import { cityBlackboard, getFunctionalZone, registerMassing } from './blackboard.ts'
 import type { Shape } from '../shapeGrammar/types.ts'
-import { scopeFromFootprint } from './massingAdapter.ts'
+import { scopeFromFrame } from './massingAdapter.ts'
+import { orientedBoxFromPolygon } from '../geometry/obb.ts'
 import { hashString } from './housingConfig.ts'
 import { getRecipe } from '../recipes/index.ts'
 import type { MassingBoardEntry } from './blackboard.ts'
@@ -38,7 +39,11 @@ export class MassingArchitect {
     const recipe = getRecipe(RECIPE_ID)
     if (!recipe) return
 
-    const scope = scopeFromFootprint(footprint.polygon)
+    // Marco local de la casa (OBB del footprint): la recipe genera y el voxelizer
+    // rasteriza en u/v locales para que las paredes queden rectas aunque el lote esté
+    // rotado en el mundo. El renderer coloca la malla con este frame.
+    const frame = orientedBoxFromPolygon(footprint.polygon)
+    const scope = scopeFromFrame(frame)
     const root: Shape = {
       id: 'root',
       symbol: recipe.rootSymbol,
@@ -51,7 +56,7 @@ export class MassingArchitect {
     // Seed del footprint: mismo footprint → mismo massing (pisos/fachada estables).
     const seed = hashString(footprintId)
     const tree = recipe.derive(root, seed)
-    const out = recipe.materialize(tree, footprint.polygon)
+    const out = recipe.materialize(tree, footprint.polygon, frame)
     if (out.floors.length === 0) return
 
     const entry: MassingBoardEntry = {
@@ -60,6 +65,7 @@ export class MassingArchitect {
       lotId: footprint.lotId,
       blockId: footprint.blockId,
       recipeId: recipe.id,
+      frame,
       floors: out.floors,
       facade: out.facade,
     }
