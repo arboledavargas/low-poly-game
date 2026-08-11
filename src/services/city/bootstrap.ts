@@ -10,6 +10,7 @@ import { CrossingArchitect } from './crossingArchitect.ts'
 import { BlockArchitect } from './blockArchitect.ts'
 import { SidewalkArchitect } from './sidewalkArchitect.ts'
 import { HousingArchitect } from './housingArchitect.ts'
+import { FunctionalZonesArchitect } from './functionalZonesArchitect.ts'
 
 // Idempotente: en dev React StrictMode monta/desmonta dos veces el efecto.
 let bootstrapped = false
@@ -17,10 +18,11 @@ let bootstrapped = false
 export function bootstrapCity(): void {
   if (bootstrapped) return
   bootstrapped = true
-  new StreetArchitect()      // consumer: escucha graph:updated
-  new CrossingArchitect()    // consumer: escucha streets:generated
-  new BlockArchitect()       // consumer: escucha graph:updated
-  new SidewalkArchitect()    // consumer: escucha block:generated
-  new HousingArchitect()     // consumer: escucha block:sidewalked
-  void new OsmArchitect().run() // provider: extrae el grafo y emite graph:updated
+  new StreetArchitect()                  // consumer: escucha graph:updated
+  new CrossingArchitect()                // consumer: escucha streets:generated
+  new BlockArchitect()                   // consumer: escucha graph:updated
+  new SidewalkArchitect()                // consumer: escucha block:generated
+  new HousingArchitect()                 // consumer: escucha block:sidewalked
+  new FunctionalZonesArchitect()         // consumer: escucha block:parceled
+  void new OsmArchitect().run()          // provider: extrae el grafo y emite graph:updated
 }

@@ -43,6 +43,15 @@ export interface CrossingGeneratedEvent {
   crossingId: string // key global del cruce (ej. "c:4321")
 }
 
+// Una zona funcional de la casa quedó derivada y publicada (producido por
+// FunctionalZonesArchitect). De momento SOLO se publican footprints (caso simple:
+// la casa ocupa todo el lote). En el futuro este arquitecto publicará además setback
+// delantero, patio trasero, etc. (eventos `setback:created`, `yard:created`).
+export interface FootprintCreatedEvent {
+  footprintId: string // key global (ej. "a0:3:0:fp")
+  lotId: string // lote del que se extrajo el footprint
+}
+
 // Contrato del mapa de eventos del bus. Type alias (no interface): las llaves
 // literales obtienen implicit index signature y satisfacen el constraint de mitt
 // `Emitter<Events extends Record<EventType, unknown>>`. El '*' (wildcard) sigue
@@ -54,4 +63,5 @@ export type CityEvents = {
   'block:generated': BlockGeneratedEvent
   'block:sidewalked': BlockSidewalkedEvent
   'block:parceled': BlockParceledEvent
+  'footprint:created': FootprintCreatedEvent
 }

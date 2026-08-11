@@ -39,6 +39,19 @@ export interface SidewalkBoardEntry {
   buildableArea: number // área neta en m²
 }
 
+// Zona funcional de la casa derivada por FunctionalZonesArchitect con la shape grammar.
+// De momento solo hay footprints (caso simple: la casa ocupa TODO el lote); el tipo
+// FunZone discriminará cuando existan setback delantero, patio trasero, etc.
+// `derivedAt` guarda el símbolo auspidor para debug/UI (ej. "Footprint").
+export interface FunctionalZoneBoardEntry {
+  zoneId: string // key global (ej. "a0:3:0:fp")
+  lotId: string // lote del que se extrajo la zona
+  blockId: string // bloque padre (facilita agrupar la UI)
+  kind: 'footprint' // hoy solo footprint; crecerá: 'setback-front' | 'yard' | ...
+  polygon: Point2D[] // cerrado, X/Z mundo
+  area: number // m²
+}
+
 export type CityStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 export const cityBlackboard = proxy({
@@ -54,6 +67,7 @@ export const cityBlackboard = proxy({
   blocks: [] as BlockBoardEntry[],
   lots: [] as LotBoardEntry[],
   sidewalks: [] as SidewalkBoardEntry[],
+  functionalZones: [] as FunctionalZoneBoardEntry[],
 })
 
 // -------- helpers de escritura/consulta (mutaciones nativas sobre el proxy) --------
@@ -112,4 +126,13 @@ export function registerSidewalk(entry: SidewalkBoardEntry): void {
 
 export function getSidewalk(blockId: string): SidewalkBoardEntry | undefined {
   return cityBlackboard.sidewalks.find((s) => s.blockId === blockId)
+}
+
+// El arquitecto de zonas funcionales publica cada zona derivada (por ahora footprints).
+export function registerFunctionalZone(entry: FunctionalZoneBoardEntry): void {
+  cityBlackboard.functionalZones.push(entry)
+}
+
+export function getFunctionalZone(zoneId: string): FunctionalZoneBoardEntry | undefined {
+  return cityBlackboard.functionalZones.find((z) => z.zoneId === zoneId)
 }
