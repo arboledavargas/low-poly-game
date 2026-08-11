@@ -83,5 +83,8 @@ export function derive<A>({ root, rules, seed, maxDepth = DEFAULT_MAX_DEPTH }: D
 
 // ¿Dos rects ocupan exactamente el mismo bbox local? (para detectar regla-identidad)
 function sameRect(a: Rect, b: Rect): boolean {
-  return a.u === b.u && a.v === b.v && a.ox === b.ox && a.oy === b.oy
+  return (
+    a.u === b.u && a.v === b.v && a.w === b.w &&
+    a.ox === b.ox && a.oy === b.oy && a.oz === b.oz
+  )
 }

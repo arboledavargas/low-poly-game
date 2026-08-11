@@ -22,7 +22,9 @@ export class RectScope implements Scope {
   }
 
   size(axis: Axis): number {
-    return axis === 'u' ? this.rect.u : this.rect.v
+    if (axis === 'u') return this.rect.u
+    if (axis === 'v') return this.rect.v
+    return this.rect.w
   }
 
   slice(axis: Axis, from: number, to: number): Scope {
@@ -39,12 +41,22 @@ export function sliceRect(rect: Rect, axis: Axis, from: number, to: number): Rec
   if (axis === 'u') {
     return { ...rect, u: size, ox: rect.ox + start }
   }
-  return { ...rect, v: size, oy: rect.oy + start }
+  if (axis === 'v') {
+    return { ...rect, v: size, oy: rect.oy + start }
+  }
+  return { ...rect, w: size, oz: rect.oz + start }
 }
 
 // Crea un scope rect desde tamaño (para gramáticas que no arrancan de un polígono).
-export function scopeFromSize(u: number, v: number, frame: Frame = identityFrame): Scope {
-  return new RectScope({ u, v, ox: 0, oy: 0 }, frame)
+// `w` es opcional (2D por defecto); el frame se mantiene en el plano u/v.
+export function scopeFromSize(u: number, v: number, w = 0, frame: Frame = identityFrame): Scope {
+  return new RectScope({ u, v, w, ox: 0, oy: 0, oz: 0 }, frame)
+}
+
+// Eleva un scope a una altura dada: mismo plano u/v/frame, `w` = height (oz se
+// conserva, útil para pisos ya apilados). Es el motor de `extrude`.
+export function scopeWithHeight(scope: Scope, height: number): Scope {
+  return new RectScope({ ...scope.rect, w: height }, scope.frame)
 }
 
 // Parte el scope por un eje: mismo frame, rect recortado a [from, to).
@@ -52,17 +64,21 @@ export function subScope(scope: Scope, axis: Axis, from: number, to: number): Sc
   return scope.slice(axis, from, to)
 }
 
-export const AXES: Axis[] = ['u', 'v']
+export const AXES: Axis[] = ['u', 'v', 'w']
 
 export function otherAxis(axis: Axis): Axis {
-  return axis === 'u' ? 'v' : 'u'
+  if (axis === 'u') return 'v'
+  if (axis === 'v') return 'w'
+  return 'u'
 }
 
 export function rectOf(scope: Scope): Rect {
   return scope.rect
 }
 
-export function basisVector(frame: Frame, axis: Axis): Vec2 {
+// Solo plano u/v: el frame es 2D (2.5D — w no rota). Si el día de mañana hacen falta
+// helpers en altura, vivirá en el adapter/massing, no en el core.
+export function basisVector(frame: Frame, axis: 'u' | 'v'): Vec2 {
   return frame.basis[axis]
 }
 

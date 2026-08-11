@@ -6,6 +6,7 @@
 
 import { proxy, ref } from 'valtio'
 import type { Point2D, StreetGraph, StreetSegment } from '../geometry/types.ts'
+import type { HouseFacade } from '../recipes/types.ts'
 
 export interface BlockBoardEntry {
   blockId: string
@@ -52,6 +53,29 @@ export interface FunctionalZoneBoardEntry {
   area: number // m²
 }
 
+// Piso materializado por MassingArchitect (estructura 3D de la casa).
+export interface MassingFloor {
+  index: number // 0 = planta baja
+  polygon: Point2D[] // cerrado, X/Z mundo (footprint real si cubre el 100% del lote)
+  baseY: number // base del piso en Y mundo (0 = nivel del lote)
+  topY: number // techo del piso
+  height: number // altura del piso (m)
+  area: number // m²
+}
+
+// Estructura volumétrica de UNA casa, derivada del footprint por una RECIPE del
+// catálogo (ver recipes/). Publica pisos + fachada (puerta/ventanas) para que el
+// renderer los dibuje. `derivedAt` conserva el símbolo raíz ("Building") para debug.
+export interface MassingBoardEntry {
+  massingId: string // key global (ej. "a0:3:0:fp:m")
+  footprintId: string // footprint del que se derivó
+  lotId: string
+  blockId: string
+  recipeId: string // id de la recipe que produjo el massing
+  floors: MassingFloor[]
+  facade: HouseFacade // muro frontal con puerta/ventanas (0 dims = muro ciego)
+}
+
 export type CityStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 export const cityBlackboard = proxy({
@@ -68,6 +92,7 @@ export const cityBlackboard = proxy({
   lots: [] as LotBoardEntry[],
   sidewalks: [] as SidewalkBoardEntry[],
   functionalZones: [] as FunctionalZoneBoardEntry[],
+  massings: [] as MassingBoardEntry[],
 })
 
 // -------- helpers de escritura/consulta (mutaciones nativas sobre el proxy) --------
@@ -135,4 +160,13 @@ export function registerFunctionalZone(entry: FunctionalZoneBoardEntry): void {
 
 export function getFunctionalZone(zoneId: string): FunctionalZoneBoardEntry | undefined {
   return cityBlackboard.functionalZones.find((z) => z.zoneId === zoneId)
+}
+
+// El arquitecto de massing publica la estructura 3D de cada casa (pisos por footprint).
+export function registerMassing(entry: MassingBoardEntry): void {
+  cityBlackboard.massings.push(entry)
+}
+
+export function getMassing(massingId: string): MassingBoardEntry | undefined {
+  return cityBlackboard.massings.find((m) => m.massingId === massingId)
 }

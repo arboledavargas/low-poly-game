@@ -52,6 +52,14 @@ export interface FootprintCreatedEvent {
   lotId: string // lote del que se extrajo el footprint
 }
 
+// La estructura volumétrica de una casa (massing) quedó derivada y publicada
+// (producido por MassingArchitect). El massing vive en `cityBlackboard.massings`;
+// el evento solo anuncia el hecho por entidad (ídem CrossingGeneratedEvent).
+export interface MassingCreatedEvent {
+  massingId: string // key global (ej. "a0:3:0:fp:m")
+  footprintId: string // footprint del que se derivó el volumen
+}
+
 // Contrato del mapa de eventos del bus. Type alias (no interface): las llaves
 // literales obtienen implicit index signature y satisfacen el constraint de mitt
 // `Emitter<Events extends Record<EventType, unknown>>`. El '*' (wildcard) sigue
@@ -64,4 +72,5 @@ export type CityEvents = {
   'block:sidewalked': BlockSidewalkedEvent
   'block:parceled': BlockParceledEvent
   'footprint:created': FootprintCreatedEvent
+  'massing:created': MassingCreatedEvent
 }

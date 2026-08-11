@@ -10,6 +10,16 @@ export type {
   LotBoardEntry,
   SidewalkBoardEntry,
   FunctionalZoneBoardEntry,
+  MassingBoardEntry,
+  MassingFloor,
 } from './blackboard.ts'
 export type { CityEvents } from '../events/types.ts'
 export { hashString, housingOptionsFor } from './housingConfig.ts'
+export { getRecipe, defaultRecipe, registerRecipe } from '../recipes/index.ts'
+export type { HouseRecipe } from '../recipes/index.ts'
+export type {
+  Recipe,
+  FacadeElement,
+  HouseFacade,
+  HouseRecipeOutput,
+} from '../recipes/index.ts'

@@ -10,9 +10,9 @@
 
 export { derive, DEFAULT_MAX_DEPTH } from './engine.ts'
 export type { Ctx, Rule, Rules, DeriveOptions } from './engine.ts'
-export { split, repeat, choose, when, terminal } from './combinators.ts'
-export type { SplitPiece, RepeatOptions, ChooseOption } from './combinators.ts'
-export { scopeFromSize, subScope, rectToWorld, identityFrame } from './scope.ts'
+export { split, repeat, choose, when, terminal, extrude } from './combinators.ts'
+export type { SplitPiece, RepeatOptions, ChooseOption, ExtrudeOptions } from './combinators.ts'
+export { scopeFromSize, scopeWithHeight, subScope, rectToWorld, identityFrame } from './scope.ts'
 export type { Axis, Vec2, Rect, Frame, Scope, Shape } from './types.ts'
 export { createRng } from './rng.ts'
 export type { Rng } from './rng.ts'

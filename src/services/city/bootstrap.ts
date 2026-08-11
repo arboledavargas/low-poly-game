@@ -11,6 +11,7 @@ import { BlockArchitect } from './blockArchitect.ts'
 import { SidewalkArchitect } from './sidewalkArchitect.ts'
 import { HousingArchitect } from './housingArchitect.ts'
 import { FunctionalZonesArchitect } from './functionalZonesArchitect.ts'
+import { MassingArchitect } from './massingArchitect.ts'
 
 // Idempotente: en dev React StrictMode monta/desmonta dos veces el efecto.
 let bootstrapped = false
@@ -24,5 +25,6 @@ export function bootstrapCity(): void {
   new SidewalkArchitect()                // consumer: escucha block:generated
   new HousingArchitect()                 // consumer: escucha block:sidewalked
   new FunctionalZonesArchitect()         // consumer: escucha block:parceled
+  new MassingArchitect()                 // consumer: escucha footprint:created
   void new OsmArchitect().run()          // provider: extrae el grafo y emite graph:updated
 }

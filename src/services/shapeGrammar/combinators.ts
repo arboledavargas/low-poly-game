@@ -14,7 +14,7 @@
 import type { Axis } from './types.ts'
 import type { Ctx, Rule } from './engine.ts'
 import type { Shape } from './types.ts'
-import { subScope } from './scope.ts'
+import { scopeWithHeight, subScope } from './scope.ts'
 
 // ----- utilidades internas -----
 
@@ -137,6 +137,28 @@ export function choose<A>(options: ChooseOption<A>[]): Rule<A> {
 // PADRE (sus attrs), como en el ejemplo de la puerta en planta baja.
 export function when<A>(cond: (shape: Shape<A>) => boolean, rule: Rule<A>): Rule<A> {
   return (shape: Shape<A>, ctx: Ctx) => (cond(shape) ? rule(shape, ctx) : [])
+}
+
+// ----- extrude -----
+
+export interface ExtrudeOptions {
+  // Símbolo del hijo extruido (default: el mismo del padre).
+  symbol?: string
+  // Attrs que se funden al hijo (ej. { material: 'roof' }).
+  set?: Record<string, unknown>
+}
+
+// Convierte un footprint 2D en volumen: eleva el scope a una altura `height` (m)
+// vía scopeWithHeight (mismo plano u/v, w = height, oz conservado). Pensado para el
+// arranque de gramáticas volumétricas: Building → extrude(9) y ya se puede
+// split('w') en pisos. Devolver un solo hijo con w distinto garantiza progreso
+// (sameRect compara w); si height ≤ 0 devuelve [] (el shape queda como hoja).
+export function extrude<A>(height: number, opts?: ExtrudeOptions): Rule<A> {
+  return (shape: Shape<A>, _ctx: Ctx) => {
+    if (!(height > 0)) return []
+    const symbol = opts?.symbol ?? shape.symbol
+    return [{ ...shape, symbol, scope: scopeWithHeight(shape.scope, height), attrs: { ...shape.attrs, ...(opts?.set ?? {}) }, children: [] }]
+  }
 }
 
 // ----- terminal -----

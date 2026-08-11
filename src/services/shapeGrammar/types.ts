@@ -12,8 +12,11 @@
 //     en el juego) deriva el frame apretando la caja que envuelve al polígono. Aquí
 //     solo hay cajas.
 
-// Un eje local del scope. `u` = a lo largo (la dirección de "adelante"), `v` = lateral.
-export type Axis = 'u' | 'v'
+// Ejes locales del scope: `u` = a lo largo ("adelante"), `v` = lateral, `w` = en
+// altura (vertical). 2.5D: el FRAME sigue siendo 2D (plano u/v); `w` es una altura
+// pura que no rota (sin volúmenes tumbados). La convención del mundo la fija el
+// materializer (aquí: u→X, v→Z, w→Y).
+export type Axis = 'u' | 'v' | 'w'
 
 // Punto en 2D local (no es el X/Z del mundo; el mundo solo lo ve el materializer).
 export interface Vec2 {
@@ -21,12 +24,16 @@ export interface Vec2 {
   y: number
 }
 
-// Rectángulo local: tamaño (u, v) + desfase (ox, oy) respecto al origen del frame.
+// Caja local: tamaño (u, v, w) + desfase (ox, oy, oz) respecto al origen del frame.
+// `w` y `oz` solo significan altura para gramáticas volumétricas (massing); un scope
+// 2D los deja en 0. `oz` = altura base acumulada por los splits verticales.
 export interface Rect {
   u: number
   v: number
+  w: number
   ox: number
   oy: number
+  oz: number
 }
 
 // Frame = origen + base ortonormal. Origen en coordenadas del PADRE; base en el

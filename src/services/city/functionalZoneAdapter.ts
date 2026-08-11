@@ -52,6 +52,8 @@ function scopePolygonToWorld(scope: Scope, minX: number, minZ: number): Point2D[
 }
 
 // ¿Un scope cubre el 100% de otro? (para detectar "footprint == todo el lote")
+// Compara el plano u/v completo. w/oz se ignoran: las zonas funcionales son 2D
+// (el footprint no tiene altura todavía).
 function scopeCovers(inner: Scope, outer: Scope): boolean {
   const a = inner.rect
   const b = outer.rect
